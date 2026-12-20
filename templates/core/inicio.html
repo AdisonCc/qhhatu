@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<section class="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-500 to-primary-700 text-white">
+  <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-2 lg:px-8 lg:py-24">
+    <div>
+      <p class="inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-medium">📍 Abancay · Andahuaylas</p>
+      <h1 class="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">Todo lo de tu ciudad, <span class="text-accent-400">en un solo lugar</span></h1>
+      <p class="mt-4 max-w-xl text-lg text-primary-50">Encuentra empleos, alojamientos, eventos y cosas a la venta en Apurímac. Sin buscar en mil grupos.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="#categorias" class="rounded-xl bg-accent-500 px-6 py-3 font-semibold text-noche-900 hover:bg-accent-400">Ver avisos</a>
+        {% if not user.is_authenticated %}
+        <a href="{% url 'cuentas:registro' %}" class="rounded-xl border border-white/40 px-6 py-3 font-semibold hover:bg-white/10">Publicar un aviso</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hidden justify-center md:flex">
+      <div class="rounded-full bg-white p-8 shadow-2xl">
+        <img src="{% static 'img/logo.png' %}" alt="" class="h-64 w-64 object-contain">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="categorias" class="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8">
+  <h2 class="text-2xl font-extrabold text-noche-900 sm:text-3xl">¿Qué estás buscando?</h2>
+  <p class="mt-1 text-gray-500">Elige una categoría.</p>
+  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    {% for c in categorias %}
+    <div class="group rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-3xl">{{ c.icono }}</div>
+      <h3 class="mt-4 text-lg font-bold">{{ c.nombre }}</h3>
+      <p class="mt-1 text-sm text-gray-500">{{ c.texto }}</p>
+      <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Próximamente</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <div class="grid gap-6 rounded-3xl bg-white p-8 shadow-sm md:grid-cols-3">
+    <div><p class="text-3xl">🔎</p><h3 class="mt-2 font-bold">Busca sin registrarte</h3><p class="text-sm text-gray-500">Mira los avisos y contacta al anunciante directamente.</p></div>
+    <div><p class="text-3xl">📢</p><h3 class="mt-2 font-bold">Publica gratis</h3><p class="text-sm text-gray-500">Crea tu cuenta y publica en minutos.</p></div>
+    <div><p class="text-3xl">🛡️</p><h3 class="mt-2 font-bold">Reporta lo sospechoso</h3><p class="text-sm text-gray-500">Los administradores revisan y retiran avisos que incumplen las reglas.</p></div>
+  </div>
+</section>
+{% endblock %}

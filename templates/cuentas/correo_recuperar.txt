@@ -1,0 +1,10 @@
+Hola, {{ user.get_short_name }}:
+
+Recibimos una solicitud para cambiar la contraseña de tu cuenta de QHHATU.
+Para crear una nueva, abre este enlace:
+
+{{ protocol }}://{{ domain }}{% url 'cuentas:nueva_clave' uidb64=uid token=token %}
+
+Si no fuiste tú, ignora este correo: tu contraseña no cambiará.
+
+— El equipo de QHHATU

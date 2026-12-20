@@ -1,0 +1,19 @@
+<footer class="mt-16 bg-noche-900 text-gray-300">
+  <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3 lg:px-8">
+    <div>
+      <p class="text-lg font-bold text-white">QHHATU</p>
+      <p class="mt-2 text-sm text-gray-400">Avisos locales de Abancay y Andahuaylas en un solo lugar.</p>
+    </div>
+    <div>
+      <p class="mb-3 font-semibold text-white">Legal</p>
+      <ul class="space-y-2 text-sm">
+        <li><a href="{% url 'core:terminos' %}" class="hover:text-white">Términos y Condiciones</a></li>
+        <li><a href="{% url 'core:privacidad' %}" class="hover:text-white">Política de Privacidad</a></li>
+      </ul>
+    </div>
+    <div class="text-sm text-gray-400">
+      <p>QHHATU no participa en los acuerdos entre usuarios ni garantiza la veracidad de los avisos. Verifica antes de pagar o reunirte con alguien.</p>
+    </div>
+  </div>
+  <p class="border-t border-white/10 py-4 text-center text-xs text-gray-500">© {% now "Y" %} QHHATU · Apurímac, Perú</p>
+</footer>

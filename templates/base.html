@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}QHHATU{% endblock %} · Avisos de Abancay y Andahuaylas</title>
+  <meta name="description" content="{% block descripcion %}Empleos, alojamientos, marketplace y eventos de Abancay y Andahuaylas en un solo lugar.{% endblock %}">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Tailwind por CDN solo para desarrollo. Antes del lanzamiento se compila a un CSS propio. #}
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Inter", system-ui, sans-serif;
+      --color-primary-50: #effcf8;  --color-primary-100: #c9f4e7; --color-primary-200: #93e8d0;
+      --color-primary-300: #57d4b5; --color-primary-400: #2fb99a; --color-primary-500: #1d9b84;
+      --color-primary-600: #157d6b; --color-primary-700: #146557; --color-primary-800: #145147;
+      --color-primary-900: #12433b;
+      --color-accent-400: #f4b73a;  --color-accent-500: #e8a317;  --color-accent-600: #c9840d;
+      --color-carmin-500: #b0174b;  --color-carmin-600: #8f1240;
+      --color-noche-900: #1f3344;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gray-50 font-sans text-gray-900 antialiased">
+
+  {% include "partials/cabecera.html" %}
+
+  <main class="flex-1">
+    {% include "partials/mensajes.html" %}
+    {% block contenido %}{% endblock %}
+  </main>
+
+  {% include "partials/pie.html" %}
+</body>
+</html>

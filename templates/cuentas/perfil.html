@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block contenido %}
+<section class="mx-auto my-10 max-w-3xl px-4">
+  <div class="flex items-center gap-4">
+    {% include "partials/avatar.html" with usuario=user tam="h-16 w-16 text-2xl" %}
+    <div>
+      <h1 class="text-2xl font-extrabold text-noche-900">{{ user.nombre_completo }}</h1>
+      <p class="text-sm text-gray-500">{{ user.email }} · Miembro desde {{ user.date_joined|date:"F Y" }}</p>
+    </div>
+  </div>
+
+  <div class="mt-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+    <h2 class="text-lg font-bold">Mis datos</h2>
+    <p class="text-sm text-gray-500">Estos datos <strong>no</strong> se muestran en tus avisos. En cada aviso eliges qué contacto mostrar.</p>
+    <form method="post" enctype="multipart/form-data" class="mt-6 space-y-4" novalidate>
+      {% csrf_token %}
+      {% include "partials/errores_form.html" %}
+      {% include "partials/campo.html" with campo=form.nombre_completo %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "partials/campo.html" with campo=form.telefono %}
+        {% include "partials/campo.html" with campo=form.ciudad %}
+      </div>
+      {% include "partials/campo.html" with campo=form.foto %}
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <button class="rounded-xl bg-primary-500 px-6 py-2.5 font-semibold text-white hover:bg-primary-600">Guardar cambios</button>
+        <a href="{% url 'cuentas:cambiar_clave' %}" class="rounded-xl border border-gray-300 px-6 py-2.5 font-semibold text-gray-700 hover:bg-gray-50">Cambiar contraseña</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <div class="rounded-2xl border border-dashed border-gray-300 p-6 text-center text-gray-500">📋 <strong>Mis publicaciones</strong><br><span class="text-sm">Disponible en el siguiente paso.</span></div>
+    <div class="rounded-2xl border border-dashed border-gray-300 p-6 text-center text-gray-500">❤️ <strong>Mis favoritos</strong><br><span class="text-sm">Disponible en el siguiente paso.</span></div>
+  </div>
+</section>
+{% endblock %}

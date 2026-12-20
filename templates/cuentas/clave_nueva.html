@@ -1,0 +1,16 @@
+{% extends "cuentas/_marco.html" %}
+{% block titulo %}Nueva contraseña{% endblock %}
+{% block tarjeta %}
+{% if validlink %}
+  <h1 class="text-2xl font-extrabold text-noche-900">Crea tu nueva contraseña</h1>
+  <form method="post" class="mt-6 space-y-4" novalidate>
+    {% csrf_token %}
+    {% include "partials/errores_form.html" %}
+    {% for campo in form %}{% include "partials/campo.html" %}{% endfor %}
+    <button class="w-full rounded-xl bg-primary-500 py-3 font-semibold text-white hover:bg-primary-600">Guardar contraseña</button>
+  </form>
+{% else %}
+  <h1 class="text-2xl font-extrabold text-noche-900">Enlace no válido</h1>
+  <p class="mt-2 text-sm text-gray-600">Este enlace ya se usó o venció. <a href="{% url 'cuentas:recuperar' %}" class="font-semibold text-primary-600 underline">Pide uno nuevo</a>.</p>
+{% endif %}
+{% endblock %}

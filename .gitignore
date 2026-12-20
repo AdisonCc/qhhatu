@@ -22,3 +22,6 @@ prototipo/
 Thumbs.db
 .DS_Store
 *.log
+
+# Configuración local de Claude
+.claude/

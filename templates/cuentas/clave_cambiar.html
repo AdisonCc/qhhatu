@@ -1,0 +1,12 @@
+{% extends "cuentas/_marco.html" %}
+{% block titulo %}Cambiar contraseña{% endblock %}
+{% block tarjeta %}
+<h1 class="text-2xl font-extrabold text-noche-900">Cambiar contraseña</h1>
+<form method="post" class="mt-6 space-y-4" novalidate>
+  {% csrf_token %}
+  {% include "partials/errores_form.html" %}
+  {% for campo in form %}{% include "partials/campo.html" %}{% endfor %}
+  <button class="w-full rounded-xl bg-primary-500 py-3 font-semibold text-white hover:bg-primary-600">Guardar nueva contraseña</button>
+</form>
+{% endblock %}
+{% block debajo %}<p class="mt-6 text-center text-sm"><a href="{% url 'cuentas:perfil' %}" class="text-gray-600 hover:underline">← Volver a mi perfil</a></p>{% endblock %}

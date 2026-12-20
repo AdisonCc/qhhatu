@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # Módulos de QHHATU
+    "apps.core",
     "apps.cuentas",
 ]
 
@@ -128,3 +129,26 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# --- Inicio y cierre de sesión ----------------------------------------------
+
+LOGIN_URL = "cuentas:login"
+LOGIN_REDIRECT_URL = "core:inicio"
+LOGOUT_REDIRECT_URL = "core:inicio"
+
+
+# --- Correo (recuperar contraseña) ------------------------------------------
+# En tu PC los correos se muestran en la terminal (no se envían de verdad).
+# En producción se configura un servidor SMTP real en el .env.
+
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS", "True") == "True"
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "QHHATU <no-responder@qhhatu.local>")
+
+# Tamaño máximo de una foto subida (2 MB)
+TAMANO_MAXIMO_IMAGEN = 2 * 1024 * 1024

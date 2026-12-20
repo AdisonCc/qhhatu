@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{# Marco común para las pantallas de cuenta: una tarjeta centrada #}
+{% block contenido %}
+<section class="mx-auto my-10 w-full max-w-md px-4">
+  <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+    {% block tarjeta %}{% endblock %}
+  </div>
+  {% block debajo %}{% endblock %}
+</section>
+{% endblock %}
