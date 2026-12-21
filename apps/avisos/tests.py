@@ -436,7 +436,8 @@ class ModeracionTests(TestCase):
         self.client.logout()
         self.assertNotContains(self.client.get(reverse("avisos:listado")), otro.titulo)
         self.assertEqual(self.client.get(otro.get_absolute_url()).status_code, 404)
-        self.assertFalse(self.client.login(email="autor@ejemplo.com", password="ClaveSegura123"))
+        r = self.client.post(reverse("cuentas:login"), {"username": "autor@ejemplo.com", "password": "ClaveSegura123"})
+        self.assertFalse(r.wsgi_request.user.is_authenticated)
 
     def test_no_se_bloquea_al_equipo(self):
         self.autor.is_staff = True

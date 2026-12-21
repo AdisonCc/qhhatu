@@ -11,10 +11,10 @@
     <div class="md:col-span-3">
       <p class="text-sm font-semibold">Explorar</p>
       <ul class="mt-3 space-y-2 text-sm text-stone-500">
-        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Empleos y prácticas</a></li>
-        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Alojamientos</a></li>
-        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Marketplace</a></li>
-        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Eventos</a></li>
+        <li><a href="{% url 'avisos:categoria' 'empleos' %}" class="hover:text-tinta">Empleos y prácticas</a></li>
+        <li><a href="{% url 'avisos:categoria' 'alojamientos' %}" class="hover:text-tinta">Alojamientos</a></li>
+        <li><a href="{% url 'avisos:categoria' 'marketplace' %}" class="hover:text-tinta">Marketplace</a></li>
+        <li><a href="{% url 'avisos:categoria' 'eventos' %}" class="hover:text-tinta">Eventos</a></li>
       </ul>
     </div>
     <div class="md:col-span-4">

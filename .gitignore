@@ -25,3 +25,6 @@ Thumbs.db
 
 # Configuración local de Claude
 .claude/
+
+# Node (solo para compilar el CSS)
+node_modules/

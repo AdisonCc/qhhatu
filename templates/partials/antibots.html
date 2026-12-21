@@ -1,0 +1,5 @@
+{# Verificación anti-bots (Cloudflare Turnstile). Solo aparece si hay claves configuradas en el .env. #}
+{% if turnstile_site_key %}
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-language="es" data-theme="light"></div>
+{% endif %}

@@ -1,12 +1,15 @@
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm, SetPasswordForm
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 
-from .forms import EstiloTailwindMixin, LoginForm, PerfilForm, RegistroForm
+from apps.core.antibots import AntiBotsMixin
+
+from .forms import EliminarCuentaForm, EstiloTailwindMixin, LoginForm, PerfilForm, RegistroForm
 
 
 def registro(request):
@@ -14,13 +17,17 @@ def registro(request):
     if request.user.is_authenticated:
         return redirect("core:inicio")
 
-    form = RegistroForm(request.POST or None)
+    siguiente = request.POST.get("next") or request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(siguiente, {request.get_host()}, request.is_secure()):
+        siguiente = ""
+
+    form = RegistroForm(request.POST or None, request=request if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         usuario = form.save()
         login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, f"¡Bienvenido(a) a QHHATU, {usuario.get_short_name()}!")
-        return redirect("core:inicio")
-    return render(request, "cuentas/registro.html", {"form": form})
+        return redirect(siguiente or "core:inicio")
+    return render(request, "cuentas/registro.html", {"form": form, "next": siguiente})
 
 
 class IniciarSesionView(auth_views.LoginView):
@@ -58,7 +65,7 @@ class CambioClaveForm(EstiloTailwindMixin, PasswordChangeForm):
     pass
 
 
-class RecuperarClaveForm(EstiloTailwindMixin, PasswordResetForm):
+class RecuperarClaveForm(AntiBotsMixin, EstiloTailwindMixin, PasswordResetForm):
     pass
 
 
@@ -83,6 +90,9 @@ class RecuperarClaveView(auth_views.PasswordResetView):
     form_class = RecuperarClaveForm
     success_url = reverse_lazy("cuentas:recuperar_enviado")
 
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "request": self.request if self.request.method == "POST" else None}
+
 
 class RecuperarEnviadoView(auth_views.PasswordResetDoneView):
     template_name = "cuentas/clave_recuperar_enviado.html"
@@ -96,3 +106,26 @@ class NuevaClaveView(auth_views.PasswordResetConfirmView):
 
 class RecuperarListoView(auth_views.PasswordResetCompleteView):
     template_name = "cuentas/clave_recuperar_listo.html"
+
+
+@login_required
+def eliminar_cuenta(request):
+    """Derecho de cancelación (Ley 29733): borra la cuenta, sus avisos y sus fotos."""
+    if request.user.is_superuser:
+        messages.error(request, "Una cuenta de superusuario no se puede eliminar desde aquí.")
+        return redirect("cuentas:perfil")
+
+    form = EliminarCuentaForm(request.POST or None, usuario=request.user)
+    if request.method == "POST" and form.is_valid():
+        from apps.avisos.models import FotoAviso
+
+        usuario = request.user
+        for foto in FotoAviso.objects.filter(aviso__usuario=usuario):
+            foto.delete()  # borra también el archivo
+        if usuario.foto:
+            usuario.foto.delete(save=False)
+        logout(request)
+        usuario.delete()
+        messages.success(request, "Eliminamos tu cuenta y todos tus datos. ¡Gracias por haber usado QHHATU!")
+        return redirect("core:inicio")
+    return render(request, "cuentas/eliminar_cuenta.html", {"form": form})

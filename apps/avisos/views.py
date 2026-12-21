@@ -133,6 +133,7 @@ def _formulario(request, aviso):
     form = AvisoForm(
         request.POST or None, request.FILES or None,
         instance=aviso, categoria=aviso.categoria, usuario=request.user,
+        request=request if nuevo and request.method == "POST" else None,  # anti-bots solo al publicar
     )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
@@ -254,7 +255,7 @@ def reportar(request, pk):
         messages.info(request, "Ya reportaste este aviso. Nuestro equipo lo está revisando.")
         return redirect(aviso)
 
-    form = ReporteForm(request.POST or None)
+    form = ReporteForm(request.POST or None, request=request if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         hace_un_dia = timezone.now() - timedelta(days=1)
         if Reporte.objects.filter(usuario=request.user, creado__gte=hace_un_dia).count() >= REPORTES_POR_DIA:

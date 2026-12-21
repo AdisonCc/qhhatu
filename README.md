@@ -55,3 +55,38 @@ Proyecto del curso Ingeniería de Software I, Universidad Nacional Micaela Basti
 - Arohuillca Ccorisoncco Edison: líder del proyecto
 - Arredondo Márquez Brandon Antony
 - Tomaylla Huillca Josué
+
+## Estilos (CSS)
+
+El diseño usa Tailwind CSS compilado a `static/css/qhhatu.css` (ese archivo sí se sube a GitHub, así el servidor no necesita Node.js).
+Si cambias clases en las plantillas, vuelve a compilarlo (necesitas Node.js):
+
+```powershell
+npm install
+npm run css
+```
+
+Mientras editas, `npm run css:vigilar` lo recompila solo cada vez que guardas.
+
+## Antes de publicar (producción)
+
+En el `.env` del servidor (ver `.env.example`):
+
+- `DEBUG=False` y `ENTORNO=produccion` (HTTPS obligatorio y cookies seguras).
+- `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con tu dominio.
+- `ADMIN_URL` con una dirección difícil de adivinar.
+- Datos SMTP para enviar correos de verdad.
+- `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` (Cloudflare Turnstile) para la protección anti-bots.
+- `CORREO_CONTACTO` (aparece en Términos y Privacidad).
+
+Luego:
+
+```powershell
+python manage.py migrate
+python manage.py collectstatic
+python manage.py check --deploy
+```
+
+## Moderación
+
+Los superusuarios y las personas del grupo **Moderadores** ven el panel en `/moderacion/`.

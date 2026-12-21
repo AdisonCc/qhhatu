@@ -14,5 +14,5 @@
 </form>
 {% endblock %}
 {% block debajo %}
-<p class="mt-6 text-center text-sm text-stone-600">¿No tienes cuenta? <a href="{% url 'cuentas:registro' %}" class="font-semibold text-marca-600 hover:underline">Regístrate gratis</a></p>
+<p class="mt-6 text-center text-sm text-stone-600">¿No tienes cuenta? <a href="{% url 'cuentas:registro' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="font-semibold text-marca-600 hover:underline">Regístrate gratis</a></p>
 {% endblock %}

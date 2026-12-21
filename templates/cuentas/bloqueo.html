@@ -1,0 +1,10 @@
+{% extends "cuentas/_marco.html" %}
+{% load iconos %}
+{% block titulo %}Demasiados intentos{% endblock %}
+{% block tarjeta %}
+<span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-carmin-50 text-carmin-500">{% icono "lock" "h-6 w-6" %}</span>
+<h1 class="mt-5 text-2xl font-extrabold text-tinta">Demasiados intentos fallidos</h1>
+<p class="mt-2 text-stone-600">Por tu seguridad, bloqueamos el ingreso a esta cuenta desde este dispositivo durante <strong>30 minutos</strong>.</p>
+<p class="mt-4 text-sm text-stone-500">Si olvidaste tu contraseña, puedes crear una nueva ahora mismo.</p>
+<a href="{% url 'cuentas:recuperar' %}" class="mt-6 block w-full rounded-xl bg-marca-600 py-3 text-center font-semibold text-white hover:bg-marca-700">Recuperar mi contraseña</a>
+{% endblock %}

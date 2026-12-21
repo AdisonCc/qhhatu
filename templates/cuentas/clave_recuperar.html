@@ -7,6 +7,7 @@
   {% csrf_token %}
   {% include "partials/errores_form.html" %}
   {% include "partials/campo.html" with campo=form.email %}
+  {% include "partials/antibots.html" %}
   <button class="w-full rounded-xl bg-marca-600 py-3 font-semibold text-white hover:bg-marca-700">Enviar enlace</button>
 </form>
 {% endblock %}

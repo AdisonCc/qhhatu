@@ -2,6 +2,8 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
+from apps.core.antibots import AntiBotsMixin
+
 from .models import Usuario
 
 CLASE_INPUT = (
@@ -28,12 +30,12 @@ def validar_imagen(imagen):
     return imagen
 
 
-class RegistroForm(EstiloTailwindMixin, UserCreationForm):
+class RegistroForm(AntiBotsMixin, EstiloTailwindMixin, UserCreationForm):
     """RF02: nombre completo, teléfono, ciudad, correo y contraseña."""
 
     acepta_terminos = forms.BooleanField(
         required=True,
-        label="Acepto los Términos y Condiciones y la Política de Privacidad",
+        label="Soy mayor de 18 años y acepto los Términos y Condiciones y la Política de Privacidad",
         error_messages={"required": "Debes aceptar los términos para crear tu cuenta."},
     )
 
@@ -84,3 +86,16 @@ class PerfilForm(EstiloTailwindMixin, forms.ModelForm):
 
     def clean_foto(self):
         return validar_imagen(self.cleaned_data.get("foto"))
+
+
+class EliminarCuentaForm(EstiloTailwindMixin, forms.Form):
+    clave = forms.CharField(label="Escribe tu contraseña para confirmar", widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+    def __init__(self, *args, usuario, **kwargs):
+        self.usuario = usuario
+        super().__init__(*args, **kwargs)
+
+    def clean_clave(self):
+        if not self.usuario.check_password(self.cleaned_data["clave"]):
+            raise forms.ValidationError("La contraseña no es correcta.")
+        return self.cleaned_data["clave"]

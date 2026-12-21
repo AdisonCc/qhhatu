@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block contenido %}
+<section class="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
+  <p class="text-sm font-bold tracking-widest text-marca-600">ERROR {% block codigo %}{% endblock %}</p>
+  <h1 class="mt-3 text-3xl font-extrabold sm:text-4xl">{% block mensaje %}{% endblock %}</h1>
+  <p class="mt-4 text-stone-600">{% block detalle %}{% endblock %}</p>
+  <div class="mt-8 flex flex-wrap justify-center gap-3">
+    <a href="/" class="inline-flex items-center gap-2 rounded-xl bg-tinta px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">{% icono "home" "h-4 w-4" %} Ir al inicio</a>
+    <a href="/avisos/" class="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold hover:bg-stone-50">{% icono "search" "h-4 w-4" %} Ver avisos</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# Plantilla común para las páginas legales #}
+{% block contenido %}
+<article class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+  <p class="text-sm font-semibold text-marca-600">Legal</p>
+  <h1 class="mt-1 text-3xl font-extrabold sm:text-4xl">{% block titulo_legal %}{% endblock %}</h1>
+  <p class="mt-2 text-sm text-stone-500">Última actualización: 20 de diciembre de 2026</p>
+  <div class="legal mt-10 space-y-4 leading-relaxed text-stone-700 [&_h2]:pt-6 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-tinta [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6 [&_a]:font-medium [&_a]:text-marca-700 [&_a]:underline">
+    {% block texto %}{% endblock %}
+  </div>
+</article>
+{% endblock %}

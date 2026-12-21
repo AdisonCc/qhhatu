@@ -6,6 +6,7 @@ se leen del archivo .env, que no se sube a GitHub. Ver .env.example.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -30,6 +31,12 @@ SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG", "False") == "True"
 ALLOWED_HOSTS = [h.strip() for h in env("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
+# "produccion" activa HTTPS obligatorio, cookies seguras y archivos estáticos optimizados.
+PRODUCCION = env("ENTORNO", "desarrollo") == "produccion"
+
+# Dirección del panel de administración. En producción usa una difícil de adivinar (ej. "gestion-7f3k/").
+ADMIN_URL = env("ADMIN_URL", "admin/")
+
 
 # --- Aplicaciones -----------------------------------------------------------
 
@@ -40,6 +47,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.sitemaps",
+    "axes",  # bloquea intentos repetidos de adivinar contraseñas
     # Módulos de QHHATU
     "apps.core",
     "apps.cuentas",
@@ -48,12 +57,14 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # sirve CSS, JS e imágenes del sitio
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "axes.middleware.AxesMiddleware",  # debe ir al final
 ]
 
 ROOT_URLCONF = "qhhatu.urls"
@@ -68,6 +79,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.core.context_processors.sitio",
                 "apps.avisos.context_processors.favoritos",
                 "apps.avisos.context_processors.moderacion",
             ],
@@ -105,6 +117,11 @@ DATABASES = {
 
 # Usuario propio: inicia sesión con correo (RF03) y el correo es único (RN01).
 AUTH_USER_MODEL = "cuentas.Usuario"
+
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",  # primero: revisa si la cuenta o la IP están bloqueadas
+    "django.contrib.auth.backends.ModelBackend",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -160,3 +177,76 @@ TAMANO_MAXIMO_IMAGEN = 2 * 1024 * 1024
 FOTOS_POR_AVISO = 6                          # máximo de fotos en un aviso
 TAMANO_MAXIMO_FOTO_AVISO = 8 * 1024 * 1024   # 8 MB por foto (luego se comprime a WebP)
 AVISOS_ACTIVOS_POR_USUARIO = 20              # evita que una sola cuenta llene la web
+
+
+# --- Protección contra robo de contraseñas (django-axes) ---------------------
+# 5 intentos fallidos con el mismo correo desde la misma IP = bloqueo de 30 minutos.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=30)
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True
+# El formulario de inicio de sesión envía el correo en el campo "username" (así funciona Django).
+AXES_USERNAME_FORM_FIELD = "username"
+AXES_LOCKOUT_TEMPLATE = "cuentas/bloqueo.html"
+AXES_IPWARE_PROXY_COUNT = int(env("PROXY_COUNT", "0"))  # 1 si hay Nginx delante de Django
+
+
+# --- Anti-bots: Cloudflare Turnstile (gratis y respetuoso con la privacidad) --
+# Si las claves están vacías (en tu PC), el captcha no se muestra.
+TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY", "")
+TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", "")
+
+# Correo público para consultas y solicitudes de datos personales (aparece en Términos y Privacidad)
+CORREO_CONTACTO = env("CORREO_CONTACTO", "")
+
+
+# --- Archivos subidos ---------------------------------------------------------
+FILE_UPLOAD_PERMISSIONS = 0o644
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_NUMBER_FILES = 10
+
+
+# --- Producción ---------------------------------------------------------------
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        if PRODUCCION else "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in env("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SESSION_COOKIE_HTTPONLY = True
+X_FRAME_OPTIONS = "DENY"
+
+if PRODUCCION:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(env("HSTS_SEGUNDOS", "3600"))  # sube a 31536000 cuando todo funcione
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = False
+    ADMINS = [("QHHATU", a) for a in env("CORREO_ADMIN", "").split(",") if a]
+    SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+
+# --- Registro de errores ------------------------------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"simple": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+    "handlers": {
+        "consola": {"class": "logging.StreamHandler", "formatter": "simple"},
+        "correo_admin": {"class": "django.utils.log.AdminEmailHandler", "level": "ERROR"},
+    },
+    "root": {"handlers": ["consola"], "level": "WARNING"},
+    "loggers": {
+        "django.request": {"handlers": ["consola", "correo_admin"], "level": "ERROR", "propagate": False},
+    },
+}
+
+CSRF_FAILURE_VIEW = "apps.core.views.error_csrf"

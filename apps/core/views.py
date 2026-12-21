@@ -1,4 +1,6 @@
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 
 from django.db.models import Count
 
@@ -30,3 +32,22 @@ def privacidad(request):
 
 def creditos(request):
     return render(request, "core/creditos.html")
+
+
+def error_csrf(request, reason=""):
+    """Página amable cuando un formulario expiró (token CSRF inválido)."""
+    return render(request, "403_csrf.html", status=403)
+
+
+def robots(request):
+    lineas = [
+        "User-agent: *",
+        "Disallow: /cuentas/",
+        "Disallow: /moderacion/",
+        "Disallow: /avisos/publicar/",
+        "Disallow: /avisos/mis-avisos/",
+        "Disallow: /avisos/favoritos/",
+        "",
+        f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}",
+    ]
+    return HttpResponse("\n".join(lineas) + "\n", content_type="text/plain")

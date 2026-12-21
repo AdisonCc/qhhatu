@@ -9,6 +9,7 @@ urlpatterns = [
     path("ingresar/", views.IniciarSesionView.as_view(), name="login"),
     path("salir/", views.CerrarSesionView.as_view(), name="logout"),
     path("perfil/", views.perfil, name="perfil"),
+    path("eliminar/", views.eliminar_cuenta, name="eliminar_cuenta"),
     path("clave/cambiar/", views.CambiarClaveView.as_view(), name="cambiar_clave"),
     path("clave/recuperar/", views.RecuperarClaveView.as_view(), name="recuperar"),
     path("clave/recuperar/enviado/", views.RecuperarEnviadoView.as_view(), name="recuperar_enviado"),

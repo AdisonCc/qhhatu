@@ -2,6 +2,7 @@ from django import forms
 from django.conf import settings
 from django.utils import timezone
 
+from apps.core.antibots import AntiBotsMixin
 from apps.cuentas.forms import CLASE_CHECK, CLASE_INPUT, EstiloTailwindMixin
 
 from . import categorias
@@ -27,7 +28,7 @@ class VariasImagenesField(forms.ImageField):
         return [super(VariasImagenesField, self).clean(d, initial) for d in data]
 
 
-class AvisoForm(EstiloTailwindMixin, forms.ModelForm):
+class AvisoForm(AntiBotsMixin, EstiloTailwindMixin, forms.ModelForm):
     """RF de publicación: el mismo formulario sirve para las 4 categorías."""
 
     tipo = forms.ChoiceField()
@@ -163,7 +164,7 @@ class FiltrosForm(forms.Form):
         return datos
 
 
-class ReporteForm(forms.ModelForm):
+class ReporteForm(AntiBotsMixin, forms.ModelForm):
     class Meta:
         model = Reporte
         fields = ("motivo", "detalle")

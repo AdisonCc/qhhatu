@@ -1,0 +1,27 @@
+/*
+  Estilos de QHHATU (Tailwind CSS v4).
+  Este archivo NO lo usa el navegador: se compila a static/css/qhhatu.css con
+      npm run css          (una vez)
+      npm run css:vigilar  (mientras editas plantillas)
+*/
+@import "tailwindcss" source(none);
+
+/* Dónde buscar las clases que usamos */
+@source "../templates";
+@source "../apps";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-marca-50: #eefbf7;  --color-marca-100: #d5f5ea; --color-marca-200: #ade9d7;
+  --color-marca-300: #77d6bd; --color-marca-400: #3fbb9e; --color-marca-500: #1d9b84;
+  --color-marca-600: #137d6b; --color-marca-700: #126457; --color-marca-800: #125047;
+  --color-marca-900: #11423b; --color-marca-950: #062621;
+  --color-oro-100: #fdf1d3; --color-oro-400: #f2b53b; --color-oro-500: #e8a317; --color-oro-600: #c7840c;
+  --color-carmin-50: #fdf2f5; --color-carmin-500: #b0174b; --color-carmin-600: #8f1240;
+  --color-tinta: #14212c;
+}
+@layer base {
+  body { @apply bg-stone-50 text-tinta antialiased; font-feature-settings: "ss01"; }
+  h1, h2, h3 { @apply tracking-tight; text-wrap: balance; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-marca-500; }
+}

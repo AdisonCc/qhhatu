@@ -67,6 +67,7 @@
       {% include "partials/campo.html" with campo=form.referencia %}
     </fieldset>
 
+    {% if nuevo %}{% include "partials/antibots.html" %}{% endif %}
     <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-xs leading-relaxed text-stone-500">Al publicar aceptas los <a href="{% url 'core:terminos' %}" class="font-medium text-marca-700 underline">Términos y Condiciones</a>.<br>Tu aviso estará visible 30 días y luego podrás renovarlo.</p>
       <button class="inline-flex items-center justify-center gap-2 rounded-xl bg-marca-600 px-7 py-3 font-semibold text-white hover:bg-marca-700">

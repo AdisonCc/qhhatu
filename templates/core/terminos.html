@@ -1,14 +1,56 @@
-{% extends "base.html" %}
+{% extends "core/_legal.html" %}
 {% block titulo %}Términos y Condiciones{% endblock %}
-{% block contenido %}
-<article class="mx-auto my-10 max-w-3xl space-y-4 px-4 text-stone-700">
-  <h1 class="text-3xl font-extrabold text-tinta">Términos y Condiciones</h1>
-  <p class="rounded-xl bg-oro-100 p-4 text-sm text-oro-600"><strong>Borrador:</strong> este texto se completará y revisará antes del lanzamiento público.</p>
-  <h2 class="text-xl font-bold text-tinta">1. Qué es QHHATU</h2>
-  <p>QHHATU es una plataforma para publicar y consultar avisos locales de empleo, alojamiento, compra y venta y eventos en Abancay y Andahuaylas.</p>
-  <h2 class="text-xl font-bold text-tinta">2. Responsabilidad</h2>
-  <p>QHHATU no participa en los acuerdos, pagos ni reuniones entre usuarios, y no garantiza que los avisos o anunciantes sean legítimos. Cada usuario es responsable del contenido que publica.</p>
-  <h2 class="text-xl font-bold text-tinta">3. Contenido prohibido</h2>
-  <p>Se prohíben avisos falsos, engañosos, ilegales, ofensivos o que pidan pagos por adelantado sospechosos. Los administradores pueden retirar avisos y suspender cuentas que incumplan estas reglas.</p>
-</article>
+{% block titulo_legal %}Términos y Condiciones{% endblock %}
+{% block texto %}
+<p>Bienvenido(a) a QHHATU. Al crear una cuenta o usar la plataforma aceptas estos Términos y Condiciones. Léelos con atención: son cortos y están escritos para que se entiendan.</p>
+
+<h2>1. Qué es QHHATU</h2>
+<p>QHHATU es una plataforma web gratuita de avisos clasificados locales. Permite publicar y consultar avisos de empleos y prácticas, alojamientos, compra y venta (marketplace) y eventos. Empieza en Abancay y Andahuaylas (Apurímac) y se ampliará a otras ciudades del Perú.</p>
+<p>QHHATU es un proyecto desarrollado por estudiantes de la Universidad Nacional Micaela Bastidas de Apurímac.</p>
+
+<h2>2. Tu cuenta</h2>
+<ul>
+  <li>Para publicar, guardar favoritos o reportar necesitas una cuenta. Para ver avisos, no.</li>
+  <li>Debes ser <strong>mayor de 18 años</strong> para crear una cuenta.</li>
+  <li>Los datos que registres deben ser verdaderos. Eres responsable de lo que se haga con tu cuenta, así que no compartas tu contraseña.</li>
+  <li>Puedes eliminar tu cuenta cuando quieras desde tu perfil.</li>
+</ul>
+
+<h2>3. Publicar avisos</h2>
+<ul>
+  <li>Publicar es gratis. Cada aviso dura 30 días y se puede renovar. Un evento deja de mostrarse después de su fecha.</li>
+  <li>Eres el único responsable del contenido de tus avisos (textos, precios, fotos y datos de contacto). Debe ser real, estar actualizado y corresponder a la categoría elegida.</li>
+  <li>Solo sube fotos tuyas o que tengas permiso de usar.</li>
+  <li>Al publicar, nos autorizas a mostrar tu aviso en QHHATU mientras esté vigente.</li>
+</ul>
+
+<h2>4. Contenido prohibido</h2>
+<p>No está permitido publicar:</p>
+<ul>
+  <li>Avisos falsos, engañosos o que pidan pagos o depósitos por adelantado para postular a un empleo, reservar un cuarto o recibir un producto.</li>
+  <li>Productos o servicios ilegales: drogas, armas, medicamentos que requieren receta, animales silvestres, productos robados, piratería, documentos de identidad, entre otros.</li>
+  <li>Ofertas de empleo que discriminen por sexo, edad, origen, religión, discapacidad u otra condición, o que impliquen trabajo infantil o explotación.</li>
+  <li>Contenido sexual, violento, ofensivo, que acose a otras personas o que muestre datos personales de terceros sin su permiso.</li>
+  <li>Spam: el mismo aviso varias veces, publicidad engañosa o enlaces maliciosos.</li>
+</ul>
+
+<h2>5. Moderación</h2>
+<p>Cualquier persona con cuenta puede reportar un aviso. Si un aviso recibe varios reportes, se oculta hasta que el equipo de moderación lo revise. Podemos <strong>eliminar avisos y bloquear cuentas</strong> que incumplan estos términos. Cuando eliminemos un aviso, te avisaremos por correo con el motivo.</p>
+
+<h2>6. Responsabilidad</h2>
+<p>QHHATU solo muestra avisos: <strong>no participa</strong> en los acuerdos, pagos, entregas, entrevistas ni reuniones entre usuarios, y no verifica a cada anunciante. Por eso no garantizamos que los avisos sean exactos ni que las personas cumplan lo que ofrecen. Te recomendamos:</p>
+<ul>
+  <li>No adelantar pagos sin ver el producto o el inmueble.</li>
+  <li>Reunirte en lugares públicos y de día.</li>
+  <li>Desconfiar de ofertas demasiado buenas para ser verdad.</li>
+  <li>Reportar cualquier aviso sospechoso.</li>
+</ul>
+<p>Si eres víctima de un delito, denúncialo en la comisaría más cercana o en la Policía Nacional del Perú.</p>
+
+<h2>7. Cambios en el servicio</h2>
+<p>Podemos mejorar, cambiar o pausar funciones de QHHATU. Si cambiamos estos términos de forma importante, lo anunciaremos en la plataforma.</p>
+
+<h2>8. Ley aplicable y contacto</h2>
+<p>Estos términos se rigen por las leyes de la República del Perú.
+  Para consultas escríbenos a {% if correo_contacto %}<a href="mailto:{{ correo_contacto }}">{{ correo_contacto }}</a>{% else %}<strong>[correo de contacto pendiente]</strong>{% endif %}.</p>
 {% endblock %}

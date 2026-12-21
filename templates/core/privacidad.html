@@ -1,14 +1,64 @@
-{% extends "base.html" %}
+{% extends "core/_legal.html" %}
 {% block titulo %}Política de Privacidad{% endblock %}
-{% block contenido %}
-<article class="mx-auto my-10 max-w-3xl space-y-4 px-4 text-stone-700">
-  <h1 class="text-3xl font-extrabold text-tinta">Política de Privacidad</h1>
-  <p class="rounded-xl bg-oro-100 p-4 text-sm text-oro-600"><strong>Borrador:</strong> este texto se completará conforme a la Ley N.° 29733 de Protección de Datos Personales antes del lanzamiento público.</p>
-  <h2 class="text-xl font-bold text-tinta">Datos que recopilamos</h2>
-  <p>Nombre completo, teléfono, ciudad, correo electrónico y, opcionalmente, una foto de perfil.</p>
-  <h2 class="text-xl font-bold text-tinta">Para qué los usamos</h2>
-  <p>Para crear y administrar tu cuenta, permitirte publicar avisos y comunicarnos contigo sobre tu cuenta. Tus datos de perfil <strong>no</strong> se muestran en los avisos: en cada aviso eliges qué contacto mostrar.</p>
-  <h2 class="text-xl font-bold text-tinta">Tus derechos</h2>
-  <p>Puedes acceder, corregir o pedir la eliminación de tus datos desde tu perfil o escribiendo al equipo de QHHATU.</p>
-</article>
+{% block titulo_legal %}Política de Privacidad{% endblock %}
+{% block texto %}
+<p>En QHHATU cuidamos tus datos personales conforme a la <strong>Ley N.° 29733, Ley de Protección de Datos Personales</strong>, y su Reglamento (Decreto Supremo N.° 016-2024-JUS). Aquí te explicamos qué datos usamos, para qué y cuáles son tus derechos.</p>
+
+<h2>1. Responsable de tus datos</h2>
+<p>El responsable del tratamiento es el equipo del proyecto QHHATU, de la Universidad Nacional Micaela Bastidas de Apurímac.
+  Contacto: {% if correo_contacto %}<a href="mailto:{{ correo_contacto }}">{{ correo_contacto }}</a>{% else %}<strong>[correo de contacto pendiente]</strong>{% endif %}.</p>
+
+<h2>2. Qué datos recopilamos</h2>
+<ul>
+  <li><strong>Al crear tu cuenta:</strong> nombre completo, correo electrónico, celular, ciudad y contraseña (guardada cifrada: nadie, ni siquiera nosotros, puede leerla).</li>
+  <li><strong>Opcional:</strong> foto de perfil.</li>
+  <li><strong>En tus avisos:</strong> el contenido que publiques, las fotos y el número de WhatsApp que elijas mostrar.</li>
+  <li><strong>Al usar la plataforma:</strong> avisos guardados en favoritos, reportes que envíes, y datos técnicos de seguridad como la dirección IP de los intentos de inicio de sesión.</li>
+</ul>
+<p>Antes de publicar una foto, <strong>le quitamos los metadatos</strong> (por ejemplo, la ubicación GPS que guardan las cámaras de los celulares).</p>
+
+<h2>3. Para qué los usamos</h2>
+<ul>
+  <li>Crear y administrar tu cuenta, y permitirte publicar, editar y gestionar tus avisos.</li>
+  <li>Mostrar tus avisos al público con el contacto que elegiste.</li>
+  <li>Enviarte correos sobre tu cuenta: recuperar tu contraseña o avisarte si retiramos un aviso. <strong>No te enviaremos publicidad.</strong></li>
+  <li>Prevenir fraudes, revisar reportes y proteger a la comunidad.</li>
+</ul>
+
+<h2>4. Qué se muestra públicamente</h2>
+<p>En cada aviso se muestran el contenido, las fotos, la ciudad, la referencia que escribiste, el número de WhatsApp que elegiste, tu primer nombre, tu foto de perfil (si subiste una) y desde cuándo tienes cuenta. <strong>Tu correo y el celular de tu cuenta nunca se muestran.</strong></p>
+
+<h2>5. Con quién los compartimos</h2>
+<p>No vendemos ni alquilamos tus datos. Solo los comparten los proveedores necesarios para que QHHATU funcione, y únicamente para ese fin:</p>
+<ul>
+  <li>El servicio de alojamiento web (servidor y base de datos).</li>
+  <li>El servicio de envío de correos.</li>
+  <li>Cloudflare Turnstile, para comprobar que quien usa un formulario es una persona y no un programa automático.</li>
+</ul>
+<p>Algunos de estos proveedores pueden estar fuera del Perú. En ese caso, la transferencia se hace con las garantías que exige la ley. También entregaremos datos a las autoridades si una norma o una orden judicial lo exige.</p>
+
+<h2>6. Cuánto tiempo los guardamos</h2>
+<ul>
+  <li>Tus datos de cuenta, mientras la cuenta exista.</li>
+  <li>Los avisos que elimines se ocultan de inmediato. Se conservan un tiempo como respaldo por si hubo reportes de estafa.</li>
+  <li>Si eliminas tu cuenta, borramos tus datos, tus avisos y tus fotos.</li>
+</ul>
+
+<h2>7. Tus derechos (ARCO)</h2>
+<p>Puedes ejercer en cualquier momento tus derechos de <strong>acceso, rectificación, cancelación y oposición</strong>:</p>
+<ul>
+  <li>Ver y corregir tus datos desde <a href="{% url 'cuentas:perfil' %}">Mi perfil</a>.</li>
+  <li>Eliminar tu cuenta y todos tus datos desde tu perfil.</li>
+  <li>Para cualquier otra solicitud, escríbenos al correo de contacto. Te responderemos en los plazos que establece la ley.</li>
+</ul>
+<p>Si consideras que no atendimos tu solicitud, puedes presentar un reclamo ante la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia y Derechos Humanos.</p>
+
+<h2>8. Seguridad</h2>
+<p>Usamos conexión cifrada (HTTPS), contraseñas cifradas, bloqueo temporal después de varios intentos fallidos de inicio de sesión y verificación anti-bots. Ningún sistema es 100 % seguro: si detectamos un problema que afecte tus datos, te lo comunicaremos.</p>
+
+<h2>9. Cookies</h2>
+<p>Solo usamos las cookies necesarias para que funcionen el inicio de sesión y la protección de los formularios. No usamos cookies de publicidad ni de seguimiento.</p>
+
+<h2>10. Menores de edad</h2>
+<p>QHHATU no está dirigido a menores de 18 años, y no recopilamos a sabiendas datos de menores de edad.</p>
 {% endblock %}

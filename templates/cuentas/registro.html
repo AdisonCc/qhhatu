@@ -16,9 +16,11 @@
   {% include "partials/campo.html" with campo=form.password2 %}
   {% include "partials/campo.html" with campo=form.acepta_terminos %}
   <p class="-mt-2 pl-7 text-xs text-stone-500">Lee los <a href="{% url 'core:terminos' %}" target="_blank" class="text-marca-600 underline">Términos</a> y la <a href="{% url 'core:privacidad' %}" target="_blank" class="text-marca-600 underline">Política de Privacidad</a>.</p>
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "partials/antibots.html" %}
   <button class="w-full rounded-xl bg-marca-600 py-3 font-semibold text-white hover:bg-marca-700">Crear cuenta</button>
 </form>
 {% endblock %}
 {% block debajo %}
-<p class="mt-6 text-center text-sm text-stone-600">¿Ya tienes cuenta? <a href="{% url 'cuentas:login' %}" class="font-semibold text-marca-600 hover:underline">Inicia sesión</a></p>
+<p class="mt-6 text-center text-sm text-stone-600">¿Ya tienes cuenta? <a href="{% url 'cuentas:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="font-semibold text-marca-600 hover:underline">Inicia sesión</a></p>
 {% endblock %}
