@@ -17,6 +17,7 @@
       {% icono "info" "mt-0.5 h-5 w-5 shrink-0 text-oro-600" %}
       <p>
         {% if aviso.estado == "pausado" %}Este aviso está <strong>pausado</strong>: solo tú puedes verlo.
+        {% elif aviso.estado == "revision" %}Este aviso está <strong>en revisión</strong> porque recibió varios reportes. Nuestro equipo lo revisará pronto.
         {% elif aviso.estado == "retirado" %}Este aviso fue <strong>eliminado</strong> por su autor.
         {% else %}Este aviso <strong>venció</strong> el {{ aviso.vence_el|date:"j \d\e F" }}. Renuévalo desde «Mis avisos» para que vuelva a aparecer.{% endif %}
       </p>
@@ -102,6 +103,9 @@
             <li>Encuéntrate en lugares públicos y de día.</li>
             <li>Ninguna oferta de empleo seria te pide pagar para postular.</li>
           </ul>
+          {% if not es_dueno and aviso.es_publico %}
+            <a href="{% url 'avisos:reportar' aviso.pk %}" class="mt-4 inline-flex items-center gap-1.5 font-semibold text-carmin-600 hover:underline">{% icono "flag" "h-4 w-4" %} Reportar este aviso</a>
+          {% endif %}
         </div>
       </div>
     </aside>

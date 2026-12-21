@@ -12,7 +12,7 @@ from PIL import Image
 from apps.core.models import Ciudad
 from apps.cuentas.models import Usuario
 
-from .models import Aviso
+from .models import Aviso, Reporte
 
 MEDIA_TEMPORAL = tempfile.mkdtemp()
 
@@ -319,3 +319,130 @@ class BusquedaYFavoritosTests(TestCase):
         r = self.client.get(reverse("avisos:mis_favoritos"))
         self.assertNotContains(r, "Bicicleta montañera")
         self.assertContains(r, "ya no está disponible")
+
+
+class ModeracionTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import Group
+        self.abancay = Ciudad.objects.get(slug="abancay")
+        self.autor = self.usuario("autor@ejemplo.com")
+        self.moderador = self.usuario("mod@ejemplo.com")
+        self.moderador.groups.add(Group.objects.get(name="Moderadores"))
+        self.aviso = Aviso.objects.create(
+            usuario=self.autor, categoria="empleos", tipo="completo", titulo="Trabajo fácil desde casa",
+            descripcion="Gana mucho dinero, solo deposita 50 soles para empezar.", ciudad=self.abancay,
+            whatsapp="987654321",
+        )
+
+    def usuario(self, email, telefono="987654321"):
+        return Usuario.objects.create_user(
+            email=email, password="ClaveSegura123", nombre_completo=email.split("@")[0].title(),
+            telefono=telefono, ciudad=self.abancay,
+        )
+
+    def reportar(self, quien, motivo="estafa"):
+        self.client.force_login(quien)
+        return self.client.post(reverse("avisos:reportar", args=[self.aviso.pk]), {"motivo": motivo, "detalle": "Pide depósito"})
+
+    # --- Reportar ---------------------------------------------------------------
+    def test_reportar_requiere_sesion(self):
+        r = self.client.get(reverse("avisos:reportar", args=[self.aviso.pk]))
+        self.assertIn(reverse("cuentas:login"), r["Location"])
+
+    def test_reportar_una_sola_vez(self):
+        vecino = self.usuario("vecino@ejemplo.com")
+        self.reportar(vecino)
+        self.reportar(vecino)
+        self.assertEqual(self.aviso.reportes.count(), 1)
+
+    def test_no_se_reporta_el_propio_aviso(self):
+        self.reportar(self.autor)
+        self.assertFalse(self.aviso.reportes.exists())
+
+    def test_tres_reportes_ocultan_el_aviso(self):
+        for i in range(3):
+            self.reportar(self.usuario(f"vecino{i}@ejemplo.com"))
+        self.aviso.refresh_from_db()
+        self.assertEqual(self.aviso.estado, "revision")
+        self.client.logout()
+        self.assertEqual(self.client.get(self.aviso.get_absolute_url()).status_code, 404)
+        self.client.force_login(self.autor)  # el autor sí lo ve, con el aviso de revisión
+        self.assertContains(self.client.get(self.aviso.get_absolute_url()), "en revisión")
+
+    @override_settings(AVISOS_ACTIVOS_POR_USUARIO=100)
+    def test_limite_de_reportes_por_dia(self):
+        from . import views
+        vecino = self.usuario("vecino@ejemplo.com")
+        for i in range(views.REPORTES_POR_DIA):
+            otro = Aviso.objects.create(
+                usuario=self.autor, categoria="eventos", tipo="feria", titulo=f"Evento número {i}",
+                descripcion="x" * 30, ciudad=self.abancay, whatsapp="987654321",
+            )
+            Reporte.objects.create(aviso=otro, usuario=vecino, motivo="spam")
+        self.reportar(vecino)
+        self.assertFalse(self.aviso.reportes.exists())
+
+    # --- Panel de moderación ------------------------------------------------------
+    def test_panel_solo_para_moderadores(self):
+        self.client.force_login(self.autor)
+        self.assertEqual(self.client.get(reverse("moderacion:panel")).status_code, 403)
+        self.client.force_login(self.moderador)
+        self.assertEqual(self.client.get(reverse("moderacion:panel")).status_code, 200)
+
+    def test_panel_lista_avisos_reportados(self):
+        self.reportar(self.usuario("vecino@ejemplo.com"))
+        self.client.force_login(self.moderador)
+        r = self.client.get(reverse("moderacion:panel"))
+        self.assertContains(r, self.aviso.titulo)
+        self.assertContains(r, "1 reporte")
+
+    def test_descartar_reportes_vuelve_a_publicar(self):
+        for i in range(3):
+            self.reportar(self.usuario(f"vecino{i}@ejemplo.com"))
+        self.client.force_login(self.moderador)
+        self.client.post(reverse("moderacion:revisar", args=[self.aviso.pk]), {"accion": "descartar"})
+        self.aviso.refresh_from_db()
+        self.assertEqual(self.aviso.estado, "activo")
+        self.assertFalse(self.aviso.reportes.filter(estado="pendiente").exists())
+
+    def test_eliminar_exige_motivo_y_avisa_al_autor(self):
+        from django.core import mail
+        self.reportar(self.usuario("vecino@ejemplo.com"))
+        self.client.force_login(self.moderador)
+        url = reverse("moderacion:revisar", args=[self.aviso.pk])
+        r = self.client.post(url, {"accion": "eliminar"})
+        self.assertContains(r, "Escribe el motivo")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(url, {"accion": "eliminar", "motivo": "Pide pagos por adelantado"})
+        self.aviso.refresh_from_db()
+        self.assertEqual(self.aviso.estado, "retirado")
+        self.assertEqual(self.aviso.motivo_retiro, "Pide pagos por adelantado")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Pide pagos por adelantado", mail.outbox[0].body)
+        self.assertEqual(mail.outbox[0].to, ["autor@ejemplo.com"])
+        self.assertEqual(self.aviso.reportes.get().estado, "atendido")
+        self.assertEqual(self.client.get(reverse("moderacion:panel")).context["resumen"]["resueltos_hoy"], 1)
+
+    def test_bloquear_cuenta_oculta_todos_sus_avisos(self):
+        otro = Aviso.objects.create(
+            usuario=self.autor, categoria="marketplace", tipo="usado", titulo="Celular robado barato",
+            descripcion="x" * 30, ciudad=self.abancay, whatsapp="987654321",
+        )
+        self.reportar(self.usuario("vecino@ejemplo.com"))
+        self.client.force_login(self.moderador)
+        self.client.post(reverse("moderacion:revisar", args=[self.aviso.pk]), {"accion": "bloquear", "motivo": "Estafa"})
+        self.autor.refresh_from_db()
+        self.assertFalse(self.autor.is_active)
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse("avisos:listado")), otro.titulo)
+        self.assertEqual(self.client.get(otro.get_absolute_url()).status_code, 404)
+        self.assertFalse(self.client.login(email="autor@ejemplo.com", password="ClaveSegura123"))
+
+    def test_no_se_bloquea_al_equipo(self):
+        self.autor.is_staff = True
+        self.autor.save()
+        self.reportar(self.usuario("vecino@ejemplo.com"))
+        self.client.force_login(self.moderador)
+        self.client.post(reverse("moderacion:revisar", args=[self.aviso.pk]), {"accion": "bloquear", "motivo": "x"})
+        self.autor.refresh_from_db()
+        self.assertTrue(self.autor.is_active)

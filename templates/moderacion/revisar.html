@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static iconos avisos_extras %}
+{% block titulo %}Revisar aviso{% endblock %}
+{% block contenido %}
+<section class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+  <a href="{% url 'moderacion:panel' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-stone-500 hover:text-tinta">{% icono "arrow-left" "h-4 w-4" %} Volver a reportes</a>
+
+  <div class="mt-5 grid gap-8 lg:grid-cols-12">
+    {# ---------- El aviso ---------- #}
+    <div class="space-y-6 lg:col-span-7">
+      <div class="rounded-3xl border border-stone-200 bg-white p-6">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="rounded-full bg-stone-100 px-2 py-0.5 font-semibold text-stone-600">{{ aviso.get_estado_display }}</span>
+          <span class="text-stone-500">{{ aviso.info_categoria.nombre }} · {{ aviso.ciudad.nombre }} · publicado {{ aviso.creado|hace }}</span>
+        </div>
+        <h1 class="mt-3 break-words text-2xl font-extrabold">{{ aviso.titulo }}</h1>
+        <p class="mt-1 text-xl font-bold">{% if aviso.precio is not None %}{{ aviso.precio|soles }}{% else %}{{ aviso.texto_precio }}{% endif %}</p>
+        {% with fotos=aviso.fotos.all %}
+          {% if fotos %}
+            <div class="mt-4 grid grid-cols-3 gap-2">
+              {% for foto in fotos %}<a href="{{ foto.imagen.url }}" target="_blank" rel="noopener"><img src="{{ foto.imagen.url }}" alt="Foto {{ forloop.counter }}" class="aspect-square w-full rounded-xl object-cover"></a>{% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        <div class="mt-4 whitespace-pre-line break-words text-sm leading-relaxed text-stone-700">{{ aviso.descripcion }}</div>
+        <p class="mt-4 text-sm text-stone-500">WhatsApp: {{ aviso.whatsapp }}{% if aviso.referencia %} · {{ aviso.referencia }}{% endif %}</p>
+        {% if aviso.estado != "retirado" %}<a href="{{ aviso.get_absolute_url }}" target="_blank" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-marca-700">Ver como lo ve el público {% icono "external" "h-3.5 w-3.5" %}</a>{% endif %}
+      </div>
+
+      <div class="rounded-3xl border border-stone-200 bg-white p-6">
+        <h2 class="font-bold">Reportes ({{ reportes|length }})</h2>
+        <ul class="mt-4 divide-y divide-stone-100">
+          {% for r in reportes %}
+            <li class="py-3 text-sm">
+              <p class="flex flex-wrap items-center gap-2">
+                <strong>{{ r.get_motivo_display }}</strong>
+                <span class="rounded-full px-2 py-0.5 text-xs font-semibold {% if r.estado == 'pendiente' %}bg-carmin-50 text-carmin-600{% else %}bg-stone-100 text-stone-500{% endif %}">{{ r.get_estado_display }}</span>
+                <span class="text-xs text-stone-500">{{ r.creado|hace }} · {{ r.usuario.email }}</span>
+              </p>
+              {% if r.detalle %}<p class="mt-1 whitespace-pre-line break-words text-stone-600">{{ r.detalle }}</p>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    {# ---------- Autor y decisión ---------- #}
+    <aside class="space-y-6 lg:col-span-5">
+      <div class="rounded-3xl border border-stone-200 bg-white p-6 text-sm">
+        <h2 class="font-bold">Autor</h2>
+        <div class="mt-3 flex items-center gap-3">
+          {% include "partials/avatar.html" with usuario=autor tam="h-10 w-10 text-sm" %}
+          <div>
+            <p class="font-semibold">{{ autor.nombre_completo }}{% if not autor.is_active %} <span class="rounded-full bg-carmin-50 px-2 py-0.5 text-xs font-bold text-carmin-600">Bloqueado</span>{% endif %}</p>
+            <p class="text-stone-500">{{ autor.email }} · {{ autor.telefono }}</p>
+          </div>
+        </div>
+        <p class="mt-3 text-stone-500">En QHHATU desde {{ autor.date_joined|date:"j M Y" }} · {{ historial_autor.avisos }} aviso{{ historial_autor.avisos|pluralize }} · {{ historial_autor.eliminados }} eliminado{{ historial_autor.eliminados|pluralize }} por moderación</p>
+      </div>
+
+      {% if motivos %}
+        <form method="post" class="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm" novalidate>
+          {% csrf_token %}
+          <h2 class="font-bold">Tu decisión</h2>
+          <p class="text-sm text-stone-500">Motivos reportados:
+            {% for m in motivos %}<span class="font-semibold text-tinta">{{ m.nombre }} ({{ m.n }})</span>{% if not forloop.last %}, {% endif %}{% endfor %}
+          </p>
+          {% include "partials/errores_form.html" %}
+          <fieldset class="space-y-2">
+            <legend class="sr-only">Acción</legend>
+            {% for opcion in form.accion %}
+              <label class="flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ring-1 ring-stone-200 hover:bg-stone-50 has-[:checked]:ring-2 {% if forloop.first %}has-[:checked]:ring-marca-500{% else %}has-[:checked]:ring-carmin-500{% endif %}">
+                {{ opcion.tag }} {{ opcion.choice_label }}
+              </label>
+            {% endfor %}
+            {% for e in form.accion.errors %}<p class="text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
+          </fieldset>
+          {% include "partials/campo.html" with campo=form.motivo %}
+          <button class="w-full rounded-xl bg-tinta px-5 py-3 font-semibold text-white hover:bg-stone-800">Confirmar decisión</button>
+        </form>
+      {% else %}
+        <p class="rounded-3xl bg-stone-100 p-6 text-sm text-stone-600">Este aviso no tiene reportes pendientes.{% if aviso.motivo_retiro %} Fue eliminado: «{{ aviso.motivo_retiro }}».{% endif %}</p>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

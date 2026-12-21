@@ -1,0 +1,12 @@
+{% autoescape off %}Hola, {{ usuario.get_short_name }}:
+
+Nuestro equipo de moderación revisó tu aviso «{{ aviso.titulo }}» y lo retiró de QHHATU.
+
+Motivo: {{ motivo }}
+{% if bloqueado %}
+Además, tu cuenta fue bloqueada por incumplir los Términos y Condiciones. Si crees que es un error, responde a este correo explicando tu caso.
+{% else %}
+Puedes publicar un nuevo aviso que cumpla los Términos y Condiciones.
+{% endif %}
+Equipo QHHATU
+{% endautoescape %}

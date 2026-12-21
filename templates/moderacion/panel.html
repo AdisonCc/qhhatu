@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static iconos avisos_extras %}
+{% block titulo %}Moderación{% endblock %}
+{% block contenido %}
+<section class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+  <p class="inline-flex items-center gap-1.5 text-sm font-semibold text-marca-600">{% icono "shield" "h-4 w-4" %} Equipo de moderación</p>
+  <h1 class="mt-1 text-3xl font-extrabold">Reportes por revisar</h1>
+
+  <dl class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div class="rounded-2xl border border-stone-200 bg-white p-4"><dt class="text-sm text-stone-500">Reportes pendientes</dt><dd class="mt-1 text-2xl font-extrabold {% if resumen.pendientes %}text-carmin-600{% endif %}">{{ resumen.pendientes }}</dd></div>
+    <div class="rounded-2xl border border-stone-200 bg-white p-4"><dt class="text-sm text-stone-500">Avisos ocultos en revisión</dt><dd class="mt-1 text-2xl font-extrabold">{{ resumen.en_revision }}</dd></div>
+    <div class="rounded-2xl border border-stone-200 bg-white p-4"><dt class="text-sm text-stone-500">Resueltos hoy</dt><dd class="mt-1 text-2xl font-extrabold text-marca-600">{{ resumen.resueltos_hoy }}</dd></div>
+    <div class="rounded-2xl border border-stone-200 bg-white p-4"><dt class="text-sm text-stone-500">Avisos publicados</dt><dd class="mt-1 text-2xl font-extrabold">{{ resumen.publicados }}</dd></div>
+  </dl>
+
+  {% if avisos %}
+    <ul class="mt-8 space-y-3">
+      {% for aviso in avisos %}
+        <li>
+          <a href="{% url 'moderacion:revisar' aviso.pk %}" class="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-3 pr-5 hover:border-stone-300 hover:shadow-sm">
+            {% with foto=aviso.portada %}
+              <img src="{% if foto %}{{ foto.imagen.url }}{% else %}{% static aviso.info_categoria.imagen %}{% endif %}" alt="" class="h-16 w-20 shrink-0 rounded-xl object-cover">
+            {% endwith %}
+            <span class="min-w-0 flex-1">
+              <span class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 rounded-full bg-carmin-50 px-2 py-0.5 text-xs font-bold text-carmin-600">{% icono "flag" "h-3.5 w-3.5" %} {{ aviso.n_reportes }} reporte{{ aviso.n_reportes|pluralize }}</span>
+                {% if aviso.estado == "revision" %}<span class="rounded-full bg-oro-100 px-2 py-0.5 text-xs font-semibold text-oro-600">Oculto</span>{% endif %}
+                <span class="text-xs text-stone-500">{{ aviso.info_categoria.nombre }} · {{ aviso.ciudad.nombre }} · último {{ aviso.ultimo|hace }}</span>
+              </span>
+              <span class="mt-1 block truncate font-semibold">{{ aviso.titulo }}</span>
+              <span class="text-xs text-stone-500">Por {{ aviso.usuario.nombre_completo }}</span>
+            </span>
+            <span class="hidden text-sm font-semibold text-marca-700 sm:inline">Revisar</span>
+            {% icono "arrow-right" "h-5 w-5 text-stone-400" %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="mt-8 rounded-3xl border-2 border-dashed border-stone-300 px-6 py-14 text-center">
+      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">{% icono "check" "h-7 w-7" "2.25" %}</span>
+      <h2 class="mt-5 text-xl font-bold">Todo en orden</h2>
+      <p class="mt-2 text-stone-500">No hay reportes pendientes.</p>
+    </div>
+  {% endif %}
+
+  <p class="mt-8 text-sm text-stone-500">
+    Para dar acceso a otra persona, agrégala al grupo <strong>Moderadores</strong> en
+    {% if user.is_staff %}<a href="{% url 'admin:auth_group_changelist' %}" class="font-medium text-marca-700 underline">Administración › Grupos</a>{% else %}Administración › Grupos{% endif %}.
+    Para desbloquear una cuenta, marca «Activo» en su ficha de usuario.
+  </p>
+</section>
+{% endblock %}

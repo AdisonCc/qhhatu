@@ -5,7 +5,7 @@ from django.utils import timezone
 from apps.cuentas.forms import CLASE_CHECK, CLASE_INPUT, EstiloTailwindMixin
 
 from . import categorias
-from .models import Aviso, FotoAviso
+from .models import Aviso, FotoAviso, Reporte
 
 
 class VariosArchivosInput(forms.ClearableFileInput):
@@ -160,4 +160,41 @@ class FiltrosForm(forms.Form):
             datos["precio_min"], datos["precio_max"] = maximo, minimo  # se corrige solo
         datos["q"] = " ".join((datos.get("q") or "").split())
         datos["orden"] = datos.get("orden") or self.orden_por_defecto
+        return datos
+
+
+class ReporteForm(forms.ModelForm):
+    class Meta:
+        model = Reporte
+        fields = ("motivo", "detalle")
+        widgets = {
+            "motivo": forms.RadioSelect(attrs={"class": "h-4 w-4 accent-carmin-500"}),
+            "detalle": forms.Textarea(attrs={
+                "rows": 4, "maxlength": 500, "class": CLASE_INPUT,
+                "placeholder": "Opcional: cuéntanos qué viste (por ejemplo, te pidieron un adelanto).",
+            }),
+        }
+        labels = {"motivo": "¿Qué problema tiene este aviso?", "detalle": "Más detalles"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["motivo"].choices = Reporte.Motivo.choices  # sin la opción vacía "---------"
+
+
+class ModeracionForm(forms.Form):
+    ACCIONES = [
+        ("descartar", "Descartar reportes: el aviso está bien"),
+        ("eliminar", "Eliminar el aviso"),
+        ("bloquear", "Eliminar el aviso y bloquear la cuenta"),
+    ]
+    accion = forms.ChoiceField(choices=ACCIONES, widget=forms.RadioSelect(attrs={"class": "h-4 w-4 accent-tinta"}))
+    motivo = forms.CharField(
+        required=False, max_length=200, label="Motivo (se envía al autor)",
+        widget=forms.TextInput(attrs={"class": CLASE_INPUT, "placeholder": "Ej. Pide pagos por adelantado, posible estafa."}),
+    )
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("accion") in ("eliminar", "bloquear") and not datos.get("motivo", "").strip():
+            self.add_error("motivo", "Escribe el motivo: se le enviará al autor del aviso.")
         return datos

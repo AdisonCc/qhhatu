@@ -1,3 +1,4 @@
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -15,8 +16,8 @@ from apps.core.models import Ciudad
 
 from . import categorias
 from .fotos import optimizar
-from .forms import AvisoForm, FiltrosForm
-from .models import Aviso, Favorito, FotoAviso
+from .forms import AvisoForm, FiltrosForm, ReporteForm
+from .models import Aviso, Favorito, FotoAviso, Reporte
 
 AVISOS_POR_PAGINA = 12
 
@@ -93,9 +94,10 @@ def detalle(request, pk, slug):
         Aviso.objects.select_related("ciudad", "usuario").prefetch_related("fotos"), pk=pk
     )
     es_dueno = request.user.is_authenticated and aviso.usuario_id == request.user.pk
-    puede_ver = aviso.es_publico or es_dueno or request.user.is_staff
+    moderador = request.user.has_perm("avisos.moderar_avisos")
+    puede_ver = aviso.es_publico or es_dueno or moderador
     eliminado = aviso.estado == Aviso.Estado.RETIRADO
-    if not puede_ver or (eliminado and not request.user.is_staff):
+    if not puede_ver or (eliminado and not moderador):
         raise Http404("Este aviso ya no está disponible")
     if slug != aviso.slug:
         return redirect(aviso, permanent=True)
@@ -156,7 +158,7 @@ def _formulario(request, aviso):
 def mis_avisos(request):
     avisos = (
         Aviso.objects.filter(usuario=request.user).exclude(estado=Aviso.Estado.RETIRADO)
-        .select_related("ciudad").prefetch_related("fotos")
+        .select_related("ciudad", "usuario").prefetch_related("fotos")
     )
     resumen = avisos.aggregate(
         total=Count("pk"),
@@ -228,10 +230,46 @@ def favorito(request, pk):
 def mis_favoritos(request):
     favoritos = (
         Favorito.objects.filter(usuario=request.user)
-        .select_related("aviso__ciudad").prefetch_related("aviso__fotos")
+        .select_related("aviso__ciudad", "aviso__usuario").prefetch_related("aviso__fotos")
     )
     disponibles = [f.aviso for f in favoritos if f.aviso.es_publico]
     no_disponibles = len(favoritos) - len(disponibles)
     return render(request, "avisos/mis_favoritos.html", {
         "avisos": disponibles, "no_disponibles": no_disponibles,
     })
+
+
+# --- Reportes -----------------------------------------------------------------
+
+REPORTES_POR_DIA = 10  # evita que una cuenta use los reportes para molestar
+
+
+@login_required
+def reportar(request, pk):
+    aviso = get_object_or_404(Aviso.objects.publicos().select_related("ciudad"), pk=pk)
+    if aviso.usuario_id == request.user.pk:
+        messages.info(request, "No puedes reportar tu propio aviso.")
+        return redirect(aviso)
+    if Reporte.objects.filter(aviso=aviso, usuario=request.user).exists():
+        messages.info(request, "Ya reportaste este aviso. Nuestro equipo lo está revisando.")
+        return redirect(aviso)
+
+    form = ReporteForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        hace_un_dia = timezone.now() - timedelta(days=1)
+        if Reporte.objects.filter(usuario=request.user, creado__gte=hace_un_dia).count() >= REPORTES_POR_DIA:
+            messages.error(request, "Hiciste muchos reportes hoy. Inténtalo de nuevo mañana.")
+            return redirect(aviso)
+
+        with transaction.atomic():
+            reporte = form.save(commit=False)
+            reporte.aviso, reporte.usuario = aviso, request.user
+            reporte.save()
+            pendientes = aviso.reportes.filter(estado=Reporte.Estado.PENDIENTE).count()
+            if pendientes >= Reporte.REPORTES_PARA_OCULTAR:
+                Aviso.objects.filter(pk=aviso.pk, estado=Aviso.Estado.ACTIVO).update(estado=Aviso.Estado.REVISION)
+
+        messages.success(request, "Gracias por avisarnos. Nuestro equipo revisará este aviso.")
+        return redirect("avisos:categoria", aviso.categoria)
+
+    return render(request, "avisos/reportar.html", {"aviso": aviso, "form": form})

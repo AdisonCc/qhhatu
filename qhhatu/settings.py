@@ -69,6 +69,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.avisos.context_processors.favoritos",
+                "apps.avisos.context_processors.moderacion",
             ],
         },
     },

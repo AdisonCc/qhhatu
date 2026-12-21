@@ -15,8 +15,12 @@
 
     <div class="ml-auto hidden items-center gap-2 lg:flex">
       {% if user.is_authenticated %}
+        {% if perms.avisos.moderar_avisos %}
+          <a href="{% url 'moderacion:panel' %}" class="relative inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100" title="Moderación">{% icono "shield" "h-4 w-4" %} Moderación
+            {% if moderacion_pendientes %}<span class="rounded-full bg-carmin-500 px-1.5 text-xs font-bold text-white">{{ moderacion_pendientes }}</span>{% endif %}</a>
+        {% endif %}
         {% if user.is_staff %}
-          <a href="{% url 'admin:index' %}" class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100">{% icono "dashboard" "h-4 w-4" %} Administración</a>
+          <a href="{% url 'admin:index' %}" class="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-tinta" title="Administración" aria-label="Administración">{% icono "dashboard" "h-5 w-5" %}</a>
         {% endif %}
         <a href="{% url 'avisos:mis_favoritos' %}" class="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-carmin-500" title="Mis favoritos" aria-label="Mis favoritos">{% icono "heart" "h-5 w-5" %}</a>
         <a href="{% url 'avisos:mis_avisos' %}" class="rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 hover:text-tinta">Mis avisos</a>
@@ -56,6 +60,7 @@
         <a href="{% url 'avisos:categoria' 'eventos' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-stone-50">{% icono "calendar" "h-5 w-5 text-stone-400" %} Eventos</a>
         <hr class="my-1 border-stone-100">
         {% if user.is_authenticated %}
+          {% if perms.avisos.moderar_avisos %}<a href="{% url 'moderacion:panel' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-stone-50">{% icono "shield" "h-5 w-5 text-stone-400" %} Moderación{% if moderacion_pendientes %} <span class="rounded-full bg-carmin-500 px-1.5 text-xs font-bold text-white">{{ moderacion_pendientes }}</span>{% endif %}</a>{% endif %}
           {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-stone-50">{% icono "dashboard" "h-5 w-5 text-stone-400" %} Administración</a>{% endif %}
           <form method="post" action="{% url 'cuentas:logout' %}">{% csrf_token %}
             <button class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-carmin-600 hover:bg-carmin-50">{% icono "logout" "h-5 w-5" %} Cerrar sesión</button>

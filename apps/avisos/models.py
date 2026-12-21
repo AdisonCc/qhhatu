@@ -21,7 +21,10 @@ def vence_por_defecto():
 class AvisoQuerySet(models.QuerySet):
     def publicos(self):
         """Lo que cualquier visitante puede ver: activos y no vencidos."""
-        return self.filter(estado=Aviso.Estado.ACTIVO, vence_el__gte=timezone.localdate())
+        return self.filter(
+            estado=Aviso.Estado.ACTIVO, vence_el__gte=timezone.localdate(),
+            usuario__is_active=True,  # los avisos de cuentas bloqueadas se ocultan
+        )
 
     def de_categoria(self, categoria):
         return self.filter(categoria=categoria) if categoria else self
@@ -31,6 +34,7 @@ class Aviso(models.Model):
     class Estado(models.TextChoices):
         ACTIVO = "activo", "Publicado"
         PAUSADO = "pausado", "Pausado"
+        REVISION = "revision", "En revisión"
         RETIRADO = "retirado", "Eliminado"
 
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="avisos")
@@ -61,6 +65,10 @@ class Aviso(models.Model):
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO, db_index=True)
     vence_el = models.DateField("vence el", default=vence_por_defecto)
     vistas = models.PositiveIntegerField(default=0)
+    motivo_retiro = models.CharField(
+        "motivo del retiro", max_length=200, blank=True,
+        help_text="Lo llena el equipo de moderación cuando elimina un aviso.",
+    )
     creado = models.DateTimeField("publicado", auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
 
@@ -96,7 +104,7 @@ class Aviso(models.Model):
 
     @property
     def es_publico(self):
-        return self.estado == self.Estado.ACTIVO and not self.esta_vencido
+        return self.estado == self.Estado.ACTIVO and not self.esta_vencido and self.usuario.is_active
 
     @property
     def dias_restantes(self):
@@ -168,3 +176,42 @@ class Favorito(models.Model):
 
     def __str__(self):
         return f"{self.usuario} ♥ {self.aviso}"
+
+
+class Reporte(models.Model):
+    """RF de moderación: cualquier usuario con cuenta puede reportar un aviso."""
+
+    REPORTES_PARA_OCULTAR = 3  # con 3 reportes de personas distintas, el aviso se oculta hasta revisarlo
+
+    class Motivo(models.TextChoices):
+        ESTAFA = "estafa", "Posible estafa o fraude"
+        FALSO = "falso", "Información falsa o engañosa"
+        INAPROPIADO = "inapropiado", "Contenido ofensivo o inapropiado"
+        PROHIBIDO = "prohibido", "Producto o servicio prohibido"
+        SPAM = "spam", "Spam o aviso repetido"
+        NO_DISPONIBLE = "no_disponible", "Ya no está disponible"
+        OTRO = "otro", "Otro motivo"
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        ATENDIDO = "atendido", "Atendido (aviso eliminado)"
+        DESCARTADO = "descartado", "Descartado"
+
+    aviso = models.ForeignKey(Aviso, on_delete=models.CASCADE, related_name="reportes")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reportes_hechos")
+    motivo = models.CharField(max_length=20, choices=Motivo.choices)
+    detalle = models.TextField("detalle", max_length=500, blank=True)
+    estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.PENDIENTE, db_index=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    revisado_el = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creado"]
+        constraints = [models.UniqueConstraint(fields=["aviso", "usuario"], name="un_reporte_por_persona")]
+        permissions = [("moderar_avisos", "Puede revisar reportes y moderar avisos")]
+
+    def __str__(self):
+        return f"{self.get_motivo_display()} · {self.aviso}"
