@@ -289,6 +289,21 @@ class BusquedaYFavoritosTests(TestCase):
         self.assertEqual(self.titulos(url, q="telefono samsung"), ["Teléfono Samsung Galaxy A54"])
         self.assertEqual(len(self.titulos(url, q="TELEFONO")), 2)
 
+    def test_busqueda_con_tildes_y_enes_en_cualquier_base(self):
+        self.crear("Chompa de NIÑO talla 8", descripcion="Lana de alpaca, ideal para el frío de Andahuaylas.")
+        url = reverse("avisos:listado")
+        for q in ("niño", "nino", "NINO", "frio andahuaylas", "ALPACA"):
+            self.assertEqual(self.titulos(url, q=q), ["Chompa de NIÑO talla 8"], q)
+        self.assertEqual(self.titulos(url, q="%"), [])  # los comodines se buscan como texto
+
+    def test_editar_actualiza_la_busqueda(self):
+        aviso = self.crear("Bicicleta montañera")
+        aviso.titulo = "Scooter eléctrico"
+        aviso.save()
+        url = reverse("avisos:listado")
+        self.assertEqual(self.titulos(url, q="electrico"), ["Scooter eléctrico"])
+        self.assertEqual(self.titulos(url, q="bicicleta"), [])
+
     def test_filtro_por_tipo_y_precio(self):
         self.crear("Laptop nueva en caja", tipo="nuevo", precio=2500)
         self.crear("Laptop usada barata", tipo="usado", precio=900)

@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from . import categorias
+from .busqueda import normalizar
 
 DIAS_VIGENCIA = 30  # RN: un aviso se publica por 30 días y luego se puede renovar
 
@@ -44,6 +45,8 @@ class Aviso(models.Model):
     titulo = models.CharField("título", max_length=100)
     slug = models.SlugField(max_length=110, blank=True)
     descripcion = models.TextField("descripción", max_length=3000)
+    # Título y descripción sin tildes y en minúsculas, solo para buscar (ver busqueda.py).
+    texto_busqueda = models.TextField(blank=True, default="", editable=False)
     precio = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
     )
@@ -83,6 +86,7 @@ class Aviso(models.Model):
 
     def save(self, *args, **kwargs):
         self.slug = slugify(self.titulo)[:110] or "aviso"
+        self.texto_busqueda = normalizar(f"{self.titulo}\n{self.descripcion}")
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):

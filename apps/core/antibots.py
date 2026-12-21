@@ -12,6 +12,8 @@ from urllib.request import Request, urlopen
 from django import forms
 from django.conf import settings
 
+from .red import ip_cliente
+
 URL_VERIFICAR = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 MENSAJE = "No pudimos comprobar que eres una persona. Espera unos segundos y vuelve a intentarlo."
 log = logging.getLogger(__name__)
@@ -26,7 +28,7 @@ def turnstile_valido(request):
     datos = urlencode({
         "secret": settings.TURNSTILE_SECRET_KEY,
         "response": token,
-        "remoteip": request.META.get("REMOTE_ADDR", ""),
+        "remoteip": ip_cliente(request),
     }).encode()
     try:
         with urlopen(Request(URL_VERIFICAR, data=datos), timeout=5) as r:

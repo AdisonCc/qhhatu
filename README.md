@@ -71,12 +71,16 @@ Mientras editas, `npm run css:vigilar` lo recompila solo cada vez que guardas.
 
 ## Antes de publicar (producción)
 
-En el `.env` del servidor (ver `.env.example`):
+**Guía completa paso a paso para PythonAnywhere: [docs/PUBLICAR-PYTHONANYWHERE.md](docs/PUBLICAR-PYTHONANYWHERE.md).**
+
+Resumen. En el `.env` del servidor (ver `.env.example`):
 
 - `DEBUG=False` y `ENTORNO=produccion` (HTTPS obligatorio y cookies seguras).
 - `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con tu dominio.
 - `ADMIN_URL` con una dirección difícil de adivinar.
-- Datos SMTP para enviar correos de verdad.
+- `EMAIL_BACKEND=apps.core.correo.BrevoBackend` y `BREVO_API_KEY` para enviar correos de verdad.
+- `DB_MOTOR`: `mysql` (por defecto) o `sqlite` (solo para la prueba gratis en PythonAnywhere).
+- `IP_CABECERA=HTTP_X_REAL_IP` en PythonAnywhere.
 - `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` (Cloudflare Turnstile) para la protección anti-bots.
 - `CORREO_CONTACTO` (aparece en Términos y Privacidad).
 
@@ -101,5 +105,5 @@ python manage.py limpiar_avisos --simular   # solo muestra lo que borraría
 python manage.py limpiar_avisos
 ```
 
-En el servidor se programa para que corra una vez al día (lo configuramos en el Paso 10).
+En el servidor se programa para que corra una vez al día (ver la guía de publicación, paso 9).
 Al borrar avisos o usuarios (desde la web o desde el panel de administración) sus fotos se borran solas.

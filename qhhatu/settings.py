@@ -90,27 +90,43 @@ TEMPLATES = [
 WSGI_APPLICATION = "qhhatu.wsgi.application"
 
 
-# --- Base de datos (MySQL) --------------------------------------------------
+# --- Base de datos -----------------------------------------------------------
+# MySQL es la base de datos de QHHATU. SQLite (un solo archivo, sin servidor) solo se usa
+# para probar gratis en PythonAnywhere, donde las cuentas gratis nuevas no tienen MySQL.
+# Se elige en el .env con DB_MOTOR=mysql (por defecto) o DB_MOTOR=sqlite.
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": env("DB_NAME", "qhhatu"),
-        "USER": env("DB_USER", "qhhatu_user"),
-        "PASSWORD": env("DB_PASSWORD"),
-        "HOST": env("DB_HOST", "localhost"),
-        "PORT": env("DB_PORT", "3306"),
-        "OPTIONS": {
-            "charset": "utf8mb4",
-            "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
-        },
-        "TEST": {
-            "NAME": "test_qhhatu",
-            "CHARSET": "utf8mb4",
-            "COLLATION": "utf8mb4_unicode_ci",
-        },
+DB_MOTOR = env("DB_MOTOR", "mysql").lower()
+
+if DB_MOTOR == "sqlite":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / env("DB_ARCHIVO", "qhhatu.sqlite3"),
+            "OPTIONS": {"timeout": 20},  # espera si otra petición está escribiendo
+        }
     }
-}
+elif DB_MOTOR == "mysql":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": env("DB_NAME", "qhhatu"),
+            "USER": env("DB_USER", "qhhatu_user"),
+            "PASSWORD": env("DB_PASSWORD"),
+            "HOST": env("DB_HOST", "localhost"),
+            "PORT": env("DB_PORT", "3306"),
+            "OPTIONS": {
+                "charset": "utf8mb4",
+                "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
+            },
+            "TEST": {
+                "NAME": env("DB_TEST_NAME", "test_qhhatu"),
+                "CHARSET": "utf8mb4",
+                "COLLATION": "utf8mb4_unicode_ci",
+            },
+        }
+    }
+else:
+    raise ImproperlyConfigured("DB_MOTOR en el .env debe ser mysql o sqlite")
 
 
 # --- Usuarios y contraseñas -------------------------------------------------
@@ -169,6 +185,8 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env("EMAIL_USE_TLS", "True") == "True"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "QHHATU <no-responder@qhhatu.local>")
+# Clave de la API de Brevo, si EMAIL_BACKEND=apps.core.correo.BrevoBackend (ver apps/core/correo.py)
+BREVO_API_KEY = env("BREVO_API_KEY", "")
 
 # --- Avisos -----------------------------------------------------------------
 FOTOS_POR_AVISO = 6                          # máximo de fotos en un aviso
@@ -186,7 +204,10 @@ AXES_RESET_ON_SUCCESS = True
 # El formulario de inicio de sesión envía el correo en el campo "username" (así funciona Django).
 AXES_USERNAME_FORM_FIELD = "username"
 AXES_LOCKOUT_TEMPLATE = "cuentas/bloqueo.html"
-AXES_IPWARE_PROXY_COUNT = int(env("PROXY_COUNT", "0"))  # 1 si hay Nginx delante de Django
+# Cabecera con la IP real del visitante cuando hay un servidor intermedio delante de Django.
+# Vacía en tu PC. En PythonAnywhere: HTTP_X_REAL_IP. Ver apps/core/red.py.
+IP_CABECERA = env("IP_CABECERA", "")
+AXES_CLIENT_IP_CALLABLE = "apps.core.red.ip_cliente"
 
 
 # --- Anti-bots: Cloudflare Turnstile (gratis y respetuoso con la privacidad) --
@@ -222,7 +243,8 @@ X_FRAME_OPTIONS = "DENY"
 
 if PRODUCCION:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_SSL_REDIRECT = True
+    # Si el hosting ya obliga a usar HTTPS (PythonAnywhere: "Force HTTPS"), puede ponerse en False.
+    SECURE_SSL_REDIRECT = env("REDIRIGIR_HTTPS", "True") == "True"
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(env("HSTS_SEGUNDOS", "3600"))  # sube a 31536000 cuando todo funcione

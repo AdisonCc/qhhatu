@@ -10,7 +10,7 @@ __pycache__/
 media/*
 !media/.gitkeep
 staticfiles/
-db.sqlite3
+# Base de datos SQLite (solo para la prueba gratis)
 
 # Prototipo de bolt.new (tiene claves propias y solo es referencia local)
 prototipo/
@@ -28,3 +28,4 @@ Thumbs.db
 
 # Node (solo para compilar el CSS)
 node_modules/
+*.sqlite3

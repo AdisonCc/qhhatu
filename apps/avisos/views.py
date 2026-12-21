@@ -17,6 +17,7 @@ from apps.core.imagenes import fondos_al_azar
 from apps.core.models import Ciudad
 
 from . import categorias
+from .busqueda import normalizar
 from .fotos import optimizar
 from .forms import AvisoForm, FiltrosForm, ReporteForm
 from .models import Aviso, Favorito, FotoAviso, Reporte
@@ -43,10 +44,10 @@ def listado(request, categoria=None):
     if ciudad:
         avisos = avisos.filter(ciudad=ciudad)
 
-    # Cada palabra debe aparecer en el título o en la descripción.
-    # MySQL (utf8mb4_0900_ai_ci) ya ignora mayúsculas y tildes: "telefono" encuentra "Teléfono".
-    for palabra in f["q"].split()[:6]:
-        avisos = avisos.filter(Q(titulo__icontains=palabra) | Q(descripcion__icontains=palabra))
+    # Cada palabra debe aparecer en el título o en la descripción, sin importar
+    # tildes ni mayúsculas: "telefono" encuentra "Teléfono" (ver busqueda.py).
+    for palabra in normalizar(f["q"]).split()[:6]:
+        avisos = avisos.filter(texto_busqueda__contains=palabra)
 
     if f.get("tipo"):
         avisos = avisos.filter(tipo__in=f["tipo"])

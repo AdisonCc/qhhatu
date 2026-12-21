@@ -131,3 +131,64 @@ class PortadaYFotosTests(TestCase):
         # Si no hay ninguna foto, se usa la de por defecto y no falla.
         with mock.patch("apps.core.imagenes.finders.find", return_value=None):
             self.assertEqual(imagenes.fondos_al_azar(), [imagenes.FONDO_POR_DEFECTO])
+
+
+class IpRealTests(TestCase):
+    """Detrás de PythonAnywhere, REMOTE_ADDR es el balanceador; la IP real viene en X-Real-IP."""
+
+    def peticion(self, **meta):
+        from django.test import RequestFactory
+        return RequestFactory().get("/", REMOTE_ADDR="10.0.0.1", **meta)
+
+    def test_sin_cabecera_usa_remote_addr(self):
+        from apps.core.red import ip_cliente
+        self.assertEqual(ip_cliente(self.peticion(HTTP_X_REAL_IP="200.1.2.3")), "10.0.0.1")
+
+    @override_settings(IP_CABECERA="HTTP_X_REAL_IP")
+    def test_con_cabecera_usa_la_ip_del_visitante(self):
+        from apps.core.red import ip_cliente
+        self.assertEqual(ip_cliente(self.peticion(HTTP_X_REAL_IP="200.1.2.3")), "200.1.2.3")
+        self.assertEqual(ip_cliente(self.peticion()), "10.0.0.1")
+
+    @override_settings(IP_CABECERA="HTTP_X_REAL_IP")
+    def test_bloqueo_de_claves_es_por_visitante(self):
+        """5 intentos fallidos desde una IP no deben bloquear a otra IP con el mismo correo."""
+        Usuario.objects.create_user(email="ip@qhhatu.test", password="Clave-segura-123", nombre_completo="Ip", telefono="912345678", ciudad=Ciudad.objects.first())
+        url = reverse("cuentas:login")
+        for _ in range(6):
+            self.client.post(url, {"username": "ip@qhhatu.test", "password": "mala"}, HTTP_X_REAL_IP="200.1.1.1")
+        r = self.client.post(url, {"username": "ip@qhhatu.test", "password": "Clave-segura-123"}, HTTP_X_REAL_IP="200.2.2.2")
+        self.assertEqual(r.status_code, 302)
+
+
+class CorreoBrevoTests(TestCase):
+    """Los correos salen por la API web de Brevo (funciona en el plan gratis de PythonAnywhere)."""
+
+    @override_settings(EMAIL_BACKEND="apps.core.correo.BrevoBackend", BREVO_API_KEY="clave-de-prueba",
+                       DEFAULT_FROM_EMAIL="QHHATU <hola@qhhatu.test>")
+    def test_envia_a_la_api_de_brevo(self):
+        import json
+        from django.core.mail import EmailMultiAlternatives
+
+        respuesta = mock.MagicMock()
+        respuesta.__enter__.return_value.read.return_value = b'{"messageId": "1"}'
+        with mock.patch("apps.core.correo.urlopen", return_value=respuesta) as urlopen:
+            correo = EmailMultiAlternatives("Asunto", "Texto", to=["Ana Q <ana@qhhatu.test>"])
+            correo.attach_alternative("<p>Texto</p>", "text/html")
+            self.assertEqual(correo.send(), 1)
+        peticion = urlopen.call_args.args[0]
+        self.assertEqual(peticion.full_url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(peticion.get_header("Api-key"), "clave-de-prueba")
+        datos = json.loads(peticion.data)
+        self.assertEqual(datos["sender"], {"email": "hola@qhhatu.test", "name": "QHHATU"})
+        self.assertEqual(datos["to"], [{"email": "ana@qhhatu.test", "name": "Ana Q"}])
+        self.assertEqual(datos["htmlContent"], "<p>Texto</p>")
+
+    @override_settings(EMAIL_BACKEND="apps.core.correo.BrevoBackend", BREVO_API_KEY="clave-de-prueba")
+    def test_un_error_de_brevo_no_rompe_la_pagina_si_es_silencioso(self):
+        from django.core.mail import send_mail
+
+        with mock.patch("apps.core.correo.urlopen", side_effect=OSError("sin internet")):
+            self.assertEqual(send_mail("A", "B", None, ["x@qhhatu.test"], fail_silently=True), 0)
+            with self.assertRaises(OSError):
+                send_mail("A", "B", None, ["x@qhhatu.test"])

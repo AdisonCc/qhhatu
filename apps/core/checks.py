@@ -19,7 +19,7 @@ def lista_de_lanzamiento(app_configs, **kwargs):
         falta("W002", "Falta CORREO_CONTACTO.", "Los Términos y la Política de Privacidad muestran «[correo de contacto pendiente]».")
     if settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
         falta("W003", "Los correos se escriben en la consola, no se envían.",
-              "Configura EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend y los datos SMTP, o nadie podrá recuperar su contraseña.")
+              "Configura EMAIL_BACKEND=apps.core.correo.BrevoBackend y BREVO_API_KEY (o los datos SMTP), o nadie podrá recuperar su contraseña.")
     if settings.DEFAULT_FROM_EMAIL.endswith(".local>") or settings.DEFAULT_FROM_EMAIL.endswith(".local"):
         falta("W004", "DEFAULT_FROM_EMAIL usa un dominio de prueba (.local).", "Usa un remitente real, por ejemplo: QHHATU <no-responder@tudominio.pe>.")
     if not (settings.TURNSTILE_SITE_KEY and settings.TURNSTILE_SECRET_KEY):
