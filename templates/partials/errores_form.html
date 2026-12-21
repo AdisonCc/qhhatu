@@ -1,5 +1,7 @@
+{% load iconos %}
 {% if form.non_field_errors %}
-<div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
-  {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+<div role="alert" class="flex items-start gap-3 rounded-xl border border-carmin-500/20 bg-carmin-50 px-4 py-3 text-sm font-medium text-carmin-600">
+  {% icono "alert" "mt-0.5 h-4 w-4 shrink-0" %}
+  <div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
 </div>
 {% endif %}

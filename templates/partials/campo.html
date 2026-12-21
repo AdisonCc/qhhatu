@@ -1,11 +1,11 @@
-{# Muestra un campo con su etiqueta, ayuda y errores. Uso: include "partials/campo.html" with campo=form.email #}
+{# Campo de formulario con etiqueta, ayuda y errores. Uso: include "partials/campo.html" with campo=form.email #}
 <div>
   {% if campo.field.widget.input_type == 'checkbox' %}
-    <label class="flex items-start gap-3 text-sm text-gray-700">{{ campo }} <span>{{ campo.label }}</span></label>
+    <label class="flex items-start gap-3 text-sm leading-relaxed text-stone-600">{{ campo }} <span>{{ campo.label }}</span></label>
   {% else %}
-    <label for="{{ campo.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-gray-700">{{ campo.label }}{% if campo.field.required %} <span class="text-carmin-500">*</span>{% endif %}</label>
+    <label for="{{ campo.id_for_label }}" class="mb-1.5 block text-sm font-medium text-stone-700">{{ campo.label }}</label>
     {{ campo }}
   {% endif %}
-  {% if campo.help_text %}<div class="mt-1 text-xs text-gray-500">{{ campo.help_text|safe }}</div>{% endif %}
-  {% for e in campo.errors %}<p class="mt-1 text-sm font-medium text-red-600">{{ e }}</p>{% endfor %}
+  {% if campo.help_text %}<div class="mt-1.5 text-xs leading-relaxed text-stone-500 [&_ul]:list-disc [&_ul]:pl-4">{{ campo.help_text|safe }}</div>{% endif %}
+  {% for e in campo.errors %}<p class="mt-1.5 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
 </div>

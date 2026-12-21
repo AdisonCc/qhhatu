@@ -1,11 +1,14 @@
+{% load iconos %}
 {% if messages %}
-<div class="mx-auto mt-4 max-w-3xl space-y-2 px-4">
+<div class="mx-auto mt-6 max-w-3xl space-y-2 px-4" aria-live="polite">
   {% for m in messages %}
-  <div role="alert" class="rounded-xl border px-4 py-3 text-sm font-medium
-    {% if m.tags == 'success' %}border-green-200 bg-green-50 text-green-800
-    {% elif m.tags == 'error' %}border-red-200 bg-red-50 text-red-800
-    {% elif m.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-800
-    {% else %}border-sky-200 bg-sky-50 text-sky-800{% endif %}">{{ m }}</div>
+  <div role="status" class="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm
+    {% if m.tags == 'success' %}border-marca-200 bg-marca-50 text-marca-900
+    {% elif m.tags == 'error' %}border-carmin-500/20 bg-carmin-50 text-carmin-600
+    {% else %}border-stone-200 bg-white text-stone-700{% endif %}">
+    {% if m.tags == 'success' %}{% icono "check" "mt-0.5 h-4 w-4 shrink-0" "2.5" %}{% elif m.tags == 'error' %}{% icono "alert" "mt-0.5 h-4 w-4 shrink-0" %}{% else %}{% icono "info" "mt-0.5 h-4 w-4 shrink-0" %}{% endif %}
+    <span>{{ m }}</span>
+  </div>
   {% endfor %}
 </div>
 {% endif %}

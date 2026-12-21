@@ -1,48 +1,145 @@
 {% extends "base.html" %}
-{% load static %}
-{% block titulo %}Inicio{% endblock %}
+{% load static iconos %}
+{% block titulo %}Todo lo de tu ciudad, en un solo lugar{% endblock %}
 {% block contenido %}
-<section class="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-500 to-primary-700 text-white">
-  <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-2 lg:px-8 lg:py-24">
-    <div>
-      <p class="inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-medium">📍 Abancay · Andahuaylas</p>
-      <h1 class="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">Todo lo de tu ciudad, <span class="text-accent-400">en un solo lugar</span></h1>
-      <p class="mt-4 max-w-xl text-lg text-primary-50">Encuentra empleos, alojamientos, eventos y cosas a la venta en Apurímac. Sin buscar en mil grupos.</p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href="#categorias" class="rounded-xl bg-accent-500 px-6 py-3 font-semibold text-noche-900 hover:bg-accent-400">Ver avisos</a>
-        {% if not user.is_authenticated %}
-        <a href="{% url 'cuentas:registro' %}" class="rounded-xl border border-white/40 px-6 py-3 font-semibold hover:bg-white/10">Publicar un aviso</a>
-        {% endif %}
+
+{# ---------- Portada ---------- #}
+<section class="relative overflow-hidden">
+  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-gradient-to-b from-marca-50 to-transparent"></div>
+  <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:pb-24 lg:pt-20">
+
+    <div class="lg:col-span-6">
+      <p class="inline-flex items-center gap-2 rounded-full border border-marca-200 bg-white px-3 py-1 text-xs font-semibold text-marca-700">
+        <span class="h-1.5 w-1.5 rounded-full bg-marca-500"></span>
+        Empezamos en Abancay y Andahuaylas
+      </p>
+      <h1 class="mt-5 text-4xl font-extrabold leading-[1.08] sm:text-5xl lg:text-[3.5rem]">
+        Todo lo de tu ciudad,<br class="hidden sm:block"> <span class="text-marca-600">en un solo lugar.</span>
+      </h1>
+      <p class="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">
+        Empleos, cuartos en alquiler, compra y venta y eventos locales. Sin buscar en diez grupos distintos.
+      </p>
+
+      <form action="{% url 'core:inicio' %}#categorias" method="get" role="search"
+            class="mt-8 flex flex-col gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-lg shadow-stone-900/5 sm:flex-row sm:items-center">
+        <label class="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2">
+          <span class="text-stone-400">{% icono "search" "h-5 w-5" %}</span>
+          <span class="sr-only">¿Qué buscas?</span>
+          <input name="q" type="search" placeholder="¿Qué buscas?" class="w-full bg-transparent text-[15px] placeholder-stone-400 focus:outline-none">
+        </label>
+        <label class="flex shrink-0 items-center gap-2 border-t border-stone-100 px-3 py-2 sm:border-l sm:border-t-0 sm:border-stone-200">
+          <span class="text-stone-400">{% icono "pin" "h-5 w-5" %}</span>
+          <span class="sr-only">Ciudad</span>
+          <select name="ciudad" class="w-full bg-transparent pr-1 text-[15px] font-medium focus:outline-none sm:w-32">
+            {% for c in ciudades %}<option value="{{ c.slug }}">{{ c.nombre }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="rounded-xl bg-marca-600 px-6 py-3 text-sm font-semibold text-white hover:bg-marca-700">Buscar</button>
+      </form>
+
+      <div class="mt-5 flex flex-wrap items-center gap-2 text-sm text-stone-500">
+        <span>Lo más buscado:</span>
+        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Prácticas</a>
+        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Cuarto amoblado</a>
+        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Laptop</a>
+        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Feria</a>
       </div>
     </div>
-    <div class="hidden justify-center md:flex">
-      <div class="rounded-full bg-white p-8 shadow-2xl">
-        <img src="{% static 'img/logo.png' %}" alt="" class="h-64 w-64 object-contain">
+
+    {# Mosaico de fotos #}
+    <div class="relative lg:col-span-6">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div class="space-y-3 sm:space-y-4 sm:pt-10">
+          <img src="{% static 'img/categorias/marketplace.webp' %}" alt="Puesto de tejidos andinos en un mercado" class="aspect-[4/5] w-full rounded-3xl object-cover shadow-xl shadow-stone-900/10" loading="eager">
+          <img src="{% static 'img/categorias/empleos.webp' %}" alt="Personas trabajando en una oficina" class="aspect-[4/3] w-full rounded-3xl object-cover shadow-xl shadow-stone-900/10">
+        </div>
+        <div class="space-y-3 sm:space-y-4">
+          <img src="{% static 'img/categorias/alojamientos.webp' %}" alt="Habitación luminosa en alquiler" class="aspect-[4/3] w-full rounded-3xl object-cover shadow-xl shadow-stone-900/10">
+          <img src="{% static 'img/categorias/eventos.webp' %}" alt="Mujeres con vestimenta tradicional andina" class="aspect-[4/5] w-full rounded-3xl object-cover object-top shadow-xl shadow-stone-900/10">
+        </div>
+      </div>
+      <div class="absolute -bottom-5 left-4 flex items-center gap-3 rounded-2xl border border-stone-200 bg-white/95 px-4 py-3 shadow-xl shadow-stone-900/10 backdrop-blur sm:left-8">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-50 text-marca-600">{% icono "shield" "h-5 w-5" %}</span>
+        <div>
+          <p class="text-sm font-semibold">Avisos moderados</p>
+          <p class="text-xs text-stone-500">Reporta lo sospechoso en un clic</p>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="categorias" class="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8">
-  <h2 class="text-2xl font-extrabold text-noche-900 sm:text-3xl">¿Qué estás buscando?</h2>
-  <p class="mt-1 text-gray-500">Elige una categoría.</p>
-  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-    {% for c in categorias %}
-    <div class="group rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-3xl">{{ c.icono }}</div>
-      <h3 class="mt-4 text-lg font-bold">{{ c.nombre }}</h3>
-      <p class="mt-1 text-sm text-gray-500">{{ c.texto }}</p>
-      <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Próximamente</p>
+{# ---------- Categorías ---------- #}
+<section id="categorias" class="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8">
+  <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div>
+      <p class="text-sm font-semibold text-marca-600">Categorías</p>
+      <h2 class="mt-1 text-3xl font-extrabold sm:text-4xl">¿Qué estás buscando?</h2>
     </div>
+    <p class="max-w-sm text-stone-500">Los avisos estarán disponibles muy pronto. Crea tu cuenta para ser de los primeros en publicar.</p>
+  </div>
+
+  <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    {% for c in categorias %}
+    <article class="group relative overflow-hidden rounded-3xl bg-stone-900">
+      <img src="{% static c.imagen %}" alt="" class="aspect-[4/3] w-full object-cover opacity-90 sm:aspect-[4/5] transition duration-500 group-hover:scale-105 group-hover:opacity-100" loading="lazy">
+      <div class="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/25 to-transparent"></div>
+      <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+        <span class="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur">{% icono c.icono "h-5 w-5" %}</span>
+        <h3 class="text-lg font-bold">{{ c.nombre }}</h3>
+        <p class="mt-1 text-sm leading-snug text-white/75">{{ c.texto }}</p>
+        <p class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-oro-500 px-2.5 py-0.5 text-xs font-bold text-tinta">Muy pronto</p>
+      </div>
+    </article>
     {% endfor %}
   </div>
 </section>
 
-<section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-  <div class="grid gap-6 rounded-3xl bg-white p-8 shadow-sm md:grid-cols-3">
-    <div><p class="text-3xl">🔎</p><h3 class="mt-2 font-bold">Busca sin registrarte</h3><p class="text-sm text-gray-500">Mira los avisos y contacta al anunciante directamente.</p></div>
-    <div><p class="text-3xl">📢</p><h3 class="mt-2 font-bold">Publica gratis</h3><p class="text-sm text-gray-500">Crea tu cuenta y publica en minutos.</p></div>
-    <div><p class="text-3xl">🛡️</p><h3 class="mt-2 font-bold">Reporta lo sospechoso</h3><p class="text-sm text-gray-500">Los administradores revisan y retiran avisos que incumplen las reglas.</p></div>
+{# ---------- Cómo funciona ---------- #}
+<section class="border-y border-stone-200 bg-white">
+  <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+    <div class="max-w-2xl">
+      <p class="text-sm font-semibold text-marca-600">Cómo funciona</p>
+      <h2 class="mt-1 text-3xl font-extrabold sm:text-4xl">Simple para quien busca y para quien publica</h2>
+    </div>
+    <ol class="mt-12 grid gap-10 md:grid-cols-3">
+      <li>
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">{% icono "search" "h-6 w-6" %}</span>
+        <h3 class="mt-5 text-lg font-bold">1. Busca sin registrarte</h3>
+        <p class="mt-2 leading-relaxed text-stone-600">Filtra por categoría, ciudad y precio. Mira el detalle de cada aviso con fotos y ubicación.</p>
+      </li>
+      <li>
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-oro-100 text-oro-600">{% icono "chat" "h-6 w-6" %}</span>
+        <h3 class="mt-5 text-lg font-bold">2. Contacta directo</h3>
+        <p class="mt-2 leading-relaxed text-stone-600">Escribe al anunciante por WhatsApp. Tus datos de cuenta nunca se muestran en los avisos.</p>
+      </li>
+      <li>
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-carmin-50 text-carmin-500">{% icono "megaphone" "h-6 w-6" %}</span>
+        <h3 class="mt-5 text-lg font-bold">3. Publica gratis</h3>
+        <p class="mt-2 leading-relaxed text-stone-600">Crea tu cuenta y publica en minutos. Edita o retira tu aviso cuando quieras.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+{# ---------- Llamado a publicar ---------- #}
+<section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+  <div class="relative overflow-hidden rounded-[2rem] bg-tinta px-6 py-12 text-white sm:px-12 sm:py-16">
+    <div class="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-marca-500/30 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 right-40 h-64 w-64 rounded-full bg-carmin-500/25 blur-3xl"></div>
+    <div class="relative grid items-center gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-8">
+        <h2 class="text-3xl font-extrabold sm:text-4xl">¿Tienes un cuarto, un empleo o algo que vender?</h2>
+        <p class="mt-3 max-w-xl text-lg text-white/70">Llega a la gente de tu ciudad. Publicar en QHHATU es gratis.</p>
+      </div>
+      <div class="flex gap-3 lg:col-span-4 lg:justify-end">
+        {% if user.is_authenticated %}
+          <a href="{% url 'cuentas:perfil' %}" class="inline-flex items-center gap-2 rounded-xl bg-oro-500 px-6 py-3.5 font-semibold text-tinta hover:bg-oro-400">Ir a mi perfil {% icono "arrow-right" "h-4 w-4" "2.25" %}</a>
+        {% else %}
+          <a href="{% url 'cuentas:registro' %}" class="inline-flex items-center gap-2 rounded-xl bg-oro-500 px-6 py-3.5 font-semibold text-tinta hover:bg-oro-400">Crear cuenta gratis {% icono "arrow-right" "h-4 w-4" "2.25" %}</a>
+        {% endif %}
+      </div>
+    </div>
   </div>
 </section>
 {% endblock %}

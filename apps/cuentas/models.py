@@ -3,11 +3,6 @@ from django.core.validators import RegexValidator
 from django.db import models
 
 
-class Ciudad(models.TextChoices):
-    ABANCAY = "Abancay", "Abancay"
-    ANDAHUAYLAS = "Andahuaylas", "Andahuaylas"
-
-
 validar_telefono = RegexValidator(
     regex=r"^9\d{8}$",
     message="Ingresa un celular peruano de 9 dígitos que empiece con 9.",
@@ -54,7 +49,10 @@ class Usuario(AbstractUser):
     email = models.EmailField("correo electrónico", unique=True)
     nombre_completo = models.CharField("nombre completo", max_length=120)
     telefono = models.CharField("teléfono", max_length=9, validators=[validar_telefono])
-    ciudad = models.CharField("ciudad", max_length=20, choices=Ciudad.choices)
+    ciudad = models.ForeignKey(
+        "core.Ciudad", verbose_name="ciudad", on_delete=models.PROTECT,
+        related_name="usuarios", limit_choices_to={"activa": True},
+    )
     foto = models.ImageField("foto de perfil", upload_to="perfiles/", blank=True)
 
     USERNAME_FIELD = "email"

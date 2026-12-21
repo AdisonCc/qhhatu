@@ -1,5 +1,5 @@
 {% if usuario.foto %}
-  <img src="{{ usuario.foto.url }}" alt="Foto de {{ usuario.get_short_name }}" class="{{ tam }} rounded-full object-cover">
+  <img src="{{ usuario.foto.url }}" alt="" class="{{ tam }} shrink-0 rounded-full object-cover">
 {% else %}
-  <span class="{{ tam }} inline-flex items-center justify-center rounded-full bg-primary-100 font-bold text-primary-700">{{ usuario.get_short_name|first|upper }}</span>
+  <span class="{{ tam }} inline-flex shrink-0 items-center justify-center rounded-full bg-marca-100 font-bold text-marca-800">{{ usuario.get_short_name|first|upper }}</span>
 {% endif %}

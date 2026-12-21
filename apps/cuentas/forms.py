@@ -5,10 +5,11 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from .models import Usuario
 
 CLASE_INPUT = (
-    "w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-gray-900 "
-    "placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
+    "block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-[15px] text-tinta shadow-sm ring-1 ring-inset "
+    "ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-inset focus:ring-marca-500 focus:outline-none "
+    "file:mr-3 file:rounded-lg file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-semibold"
 )
-CLASE_CHECK = "h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+CLASE_CHECK = "mt-0.5 h-4 w-4 shrink-0 rounded border-stone-300 accent-marca-600"
 
 
 class EstiloTailwindMixin:
@@ -44,6 +45,10 @@ class RegistroForm(EstiloTailwindMixin, UserCreationForm):
             "telefono": forms.TextInput(attrs={"placeholder": "9XXXXXXXX", "inputmode": "numeric", "autocomplete": "tel"}),
             "email": forms.EmailInput(attrs={"placeholder": "tucorreo@ejemplo.com", "autocomplete": "email"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["ciudad"].empty_label = "Elige tu ciudad"
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

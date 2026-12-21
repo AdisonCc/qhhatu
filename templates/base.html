@@ -1,33 +1,46 @@
 {% load static %}<!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block titulo %}QHHATU{% endblock %} · Avisos de Abancay y Andahuaylas</title>
-  <meta name="description" content="{% block descripcion %}Empleos, alojamientos, marketplace y eventos de Abancay y Andahuaylas en un solo lugar.{% endblock %}">
+  <title>{% block titulo %}QHHATU{% endblock %} · QHHATU</title>
+  <meta name="description" content="{% block descripcion %}Empleos, alojamientos, marketplace y eventos de tu ciudad en un solo lugar. Empezamos en Abancay y Andahuaylas.{% endblock %}">
+  <meta name="theme-color" content="#1d9b84">
+  <meta property="og:site_name" content="QHHATU">
+  <meta property="og:title" content="{% block og_titulo %}QHHATU · Todo lo de tu ciudad, en un solo lugar{% endblock %}">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo.png' %}">
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  {# Tailwind por CDN solo para desarrollo. Antes del lanzamiento se compila a un CSS propio. #}
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Tailwind por CDN solo en desarrollo. Antes del lanzamiento se compila a un CSS propio. #}
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     @theme {
-      --font-sans: "Inter", system-ui, sans-serif;
-      --color-primary-50: #effcf8;  --color-primary-100: #c9f4e7; --color-primary-200: #93e8d0;
-      --color-primary-300: #57d4b5; --color-primary-400: #2fb99a; --color-primary-500: #1d9b84;
-      --color-primary-600: #157d6b; --color-primary-700: #146557; --color-primary-800: #145147;
-      --color-primary-900: #12433b;
-      --color-accent-400: #f4b73a;  --color-accent-500: #e8a317;  --color-accent-600: #c9840d;
-      --color-carmin-500: #b0174b;  --color-carmin-600: #8f1240;
-      --color-noche-900: #1f3344;
+      --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      --color-marca-50: #eefbf7;  --color-marca-100: #d5f5ea; --color-marca-200: #ade9d7;
+      --color-marca-300: #77d6bd; --color-marca-400: #3fbb9e; --color-marca-500: #1d9b84;
+      --color-marca-600: #137d6b; --color-marca-700: #126457; --color-marca-800: #125047;
+      --color-marca-900: #11423b; --color-marca-950: #062621;
+      --color-oro-100: #fdf1d3; --color-oro-400: #f2b53b; --color-oro-500: #e8a317; --color-oro-600: #c7840c;
+      --color-carmin-50: #fdf2f5; --color-carmin-500: #b0174b; --color-carmin-600: #8f1240;
+      --color-tinta: #14212c;
+    }
+    @layer base {
+      body { @apply bg-stone-50 text-tinta antialiased; font-feature-settings: "ss01"; }
+      h1, h2, h3 { @apply tracking-tight; text-wrap: balance; }
+      :focus-visible { @apply outline-2 outline-offset-2 outline-marca-500; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-gray-50 font-sans text-gray-900 antialiased">
+<body class="flex min-h-screen flex-col font-sans">
+  <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Saltar al contenido</a>
 
   {% include "partials/cabecera.html" %}
 
-  <main class="flex-1">
+  <main id="contenido" class="flex-1">
     {% include "partials/mensajes.html" %}
     {% block contenido %}{% endblock %}
   </main>

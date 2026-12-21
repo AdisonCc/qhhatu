@@ -1,19 +1,35 @@
-<footer class="mt-16 bg-noche-900 text-gray-300">
-  <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3 lg:px-8">
-    <div>
-      <p class="text-lg font-bold text-white">QHHATU</p>
-      <p class="mt-2 text-sm text-gray-400">Avisos locales de Abancay y Andahuaylas en un solo lugar.</p>
+{% load static %}
+<footer class="mt-24 border-t border-stone-200 bg-white">
+  <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-12 lg:px-8">
+    <div class="md:col-span-5">
+      <a href="{% url 'core:inicio' %}" class="flex items-center gap-2.5">
+        <img src="{% static 'img/logo-160.png' %}" alt="" class="h-9 w-9 object-contain" width="36" height="36">
+        <span class="text-lg font-extrabold tracking-tight">QHHATU</span>
+      </a>
+      <p class="mt-3 max-w-sm text-sm leading-relaxed text-stone-500">Avisos de empleo, alojamiento, compra y venta y eventos de tu ciudad. Empezamos en Abancay y Andahuaylas, y vamos por todo el Perú.</p>
     </div>
-    <div>
-      <p class="mb-3 font-semibold text-white">Legal</p>
-      <ul class="space-y-2 text-sm">
-        <li><a href="{% url 'core:terminos' %}" class="hover:text-white">Términos y Condiciones</a></li>
-        <li><a href="{% url 'core:privacidad' %}" class="hover:text-white">Política de Privacidad</a></li>
+    <div class="md:col-span-3">
+      <p class="text-sm font-semibold">Explorar</p>
+      <ul class="mt-3 space-y-2 text-sm text-stone-500">
+        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Empleos y prácticas</a></li>
+        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Alojamientos</a></li>
+        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Marketplace</a></li>
+        <li><a href="{% url 'core:inicio' %}#categorias" class="hover:text-tinta">Eventos</a></li>
       </ul>
     </div>
-    <div class="text-sm text-gray-400">
-      <p>QHHATU no participa en los acuerdos entre usuarios ni garantiza la veracidad de los avisos. Verifica antes de pagar o reunirte con alguien.</p>
+    <div class="md:col-span-4">
+      <p class="text-sm font-semibold">Legal</p>
+      <ul class="mt-3 space-y-2 text-sm text-stone-500">
+        <li><a href="{% url 'core:terminos' %}" class="hover:text-tinta">Términos y Condiciones</a></li>
+        <li><a href="{% url 'core:privacidad' %}" class="hover:text-tinta">Política de Privacidad</a></li>
+        <li><a href="{% url 'core:creditos' %}" class="hover:text-tinta">Créditos de fotos</a></li>
+      </ul>
     </div>
   </div>
-  <p class="border-t border-white/10 py-4 text-center text-xs text-gray-500">© {% now "Y" %} QHHATU · Apurímac, Perú</p>
+  <div class="border-t border-stone-100">
+    <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-stone-400 sm:flex-row sm:justify-between sm:px-6 lg:px-8">
+      <p>© {% now "Y" %} QHHATU · Hecho en Apurímac, Perú</p>
+      <p>QHHATU no interviene en acuerdos ni pagos entre usuarios.</p>
+    </div>
+  </div>
 </footer>
