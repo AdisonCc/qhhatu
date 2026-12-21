@@ -17,4 +17,5 @@ def sitio(request):
         "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
         "correo_contacto": settings.CORREO_CONTACTO,
         "version_css": _version_css(),
+        "google_verificacion": settings.GOOGLE_VERIFICACION,
     }

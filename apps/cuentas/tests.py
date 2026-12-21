@@ -132,3 +132,18 @@ class CiudadesTests(TestCase):
         r = self.client.post(reverse("cuentas:registro"), datos_registro(ciudad=ciudad("Lima").pk))
         self.assertEqual(r.status_code, 200)
         self.assertFalse(Usuario.objects.exists())
+
+
+class CrearAdministradorTests(TestCase):
+    def test_createsuperuser_con_la_ciudad_como_numero(self):
+        """En la consola, createsuperuser pide la ciudad por su número (1 = Abancay)."""
+        from io import StringIO
+        from django.core.management import call_command
+
+        call_command(
+            "createsuperuser", interactive=False, stdout=StringIO(),
+            email="Admin@QHHATU.test", nombre_completo="Admin", telefono="987654321", ciudad=str(ciudad().pk),
+        )
+        admin = Usuario.objects.get(email="admin@qhhatu.test")
+        self.assertTrue(admin.is_superuser and admin.is_staff)
+        self.assertEqual(admin.ciudad, ciudad())

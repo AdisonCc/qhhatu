@@ -192,3 +192,17 @@ class CorreoBrevoTests(TestCase):
             self.assertEqual(send_mail("A", "B", None, ["x@qhhatu.test"], fail_silently=True), 0)
             with self.assertRaises(OSError):
                 send_mail("A", "B", None, ["x@qhhatu.test"])
+
+
+class BuscadoresTests(TestCase):
+    def test_portada_lleva_el_nombre_primero_para_google(self):
+        r = self.client.get(reverse("core:inicio"))
+        html = r.content.decode()
+        self.assertIn("<title>QHHATU · ", html)
+        self.assertIn('"@type":"WebSite","name":"QHHATU"', html)
+        self.assertIn('name="description" content="QHHATU ', html)
+
+    @override_settings(GOOGLE_VERIFICACION="abc123")
+    def test_etiqueta_de_google_search_console(self):
+        r = self.client.get(reverse("core:inicio"))
+        self.assertContains(r, '<meta name="google-site-verification" content="abc123">', html=False)

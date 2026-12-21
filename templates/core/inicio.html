@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% load static iconos %}
-{% block titulo %}Todo lo de tu ciudad, en un solo lugar{% endblock %}
+{# En la portada el nombre va primero, para que buscando "QHHATU" en Google aparezca esta página. #}
+{% block titulo_completo %}QHHATU · Empleos, alquileres, compra y venta y eventos en Abancay y Andahuaylas{% endblock %}
+{% block descripcion %}QHHATU reúne los avisos de tu ciudad en un solo lugar: empleos y prácticas, cuartos en alquiler, compra y venta y eventos en Abancay y Andahuaylas, Apurímac.{% endblock %}
+{% block datos_estructurados %}
+  {# Le dice a Google que el nombre del sitio es QHHATU (se muestra en los resultados). #}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"QHHATU","alternateName":["Qhhatu","Qhatu"],"url":"{{ request.scheme }}://{{ request.get_host }}/","potentialAction":{"@type":"SearchAction","target":"{{ request.scheme }}://{{ request.get_host }}/avisos/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
+{% endblock %}
 {% block contenido %}
 
 {# ---------- Portada ---------- #}

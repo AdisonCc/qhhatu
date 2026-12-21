@@ -213,6 +213,8 @@ AXES_CLIENT_IP_CALLABLE = "apps.core.red.ip_cliente"
 # --- Anti-bots: Cloudflare Turnstile (gratis y respetuoso con la privacidad) --
 # Si las claves están vacías (en tu PC), el captcha no se muestra.
 TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY", "")
+# Código de Google Search Console (método "etiqueta HTML"): solo el valor de content="..."
+GOOGLE_VERIFICACION = env("GOOGLE_VERIFICACION", "")
 TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", "")
 
 # Correo público para consultas y solicitudes de datos personales (aparece en Términos y Privacidad)

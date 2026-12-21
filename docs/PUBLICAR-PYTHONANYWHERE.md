@@ -170,6 +170,19 @@ Comparte el enlace `https://TU_USUARIO.pythonanywhere.com`. Pídeles que te cuen
 
 Para dar a alguien permiso de **moderar**: en el panel de administración → *Usuarios* → elige a la persona → *Grupos* → **Moderadores** → Guardar.
 
+## 9b. Que Google encuentre QHHATU
+
+Google tarda días o semanas en encontrar un sitio nuevo por su cuenta. Para acelerarlo (gratis):
+
+1. Entra a https://search.google.com/search-console con tu cuenta de Google.
+2. **Agregar propiedad** → **Prefijo de la URL** → `https://TU_USUARIO.pythonanywhere.com/`.
+3. Elige el método **Etiqueta HTML**. Copia solo el código que está dentro de `content="..."`.
+4. En el `.env` del servidor: `GOOGLE_VERIFICACION=ese-codigo`, y en la pestaña **Web**, **Reload**.
+5. En Search Console, haz clic en **Verificar**.
+6. Ve a **Sitemaps**, escribe `sitemap.xml` y haz clic en **Enviar**.
+
+La portada ya está preparada para buscadores: su título empieza con **QHHATU** y le dice a Google que ese es el nombre del sitio. Mientras más gente comparta el enlace, antes aparece al buscar "QHHATU".
+
 ## 10. Mantenimiento del plan gratis (una vez al mes)
 
 1. **Renovar:** en la pestaña **Web**, botón **Run until 1 month from today**. PythonAnywhere te avisa por correo antes de que venza. **Si no lo renuevas, la página se apaga** (los datos no se pierden, pero nadie la puede ver).

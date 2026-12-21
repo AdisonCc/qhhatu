@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block titulo %}QHHATU{% endblock %} · QHHATU</title>
+  <title>{% block titulo_completo %}{% block titulo %}QHHATU{% endblock %} · QHHATU{% endblock %}</title>
   <meta name="description" content="{% block descripcion %}Empleos, alojamientos, marketplace y eventos de tu ciudad en un solo lugar. Empezamos en Abancay y Andahuaylas.{% endblock %}">
   <meta name="theme-color" content="#1d9b84">
   <meta property="og:site_name" content="QHHATU">
+  {% if google_verificacion %}<meta name="google-site-verification" content="{{ google_verificacion }}">{% endif %}
   <meta property="og:title" content="{% block og_titulo %}QHHATU · Todo lo de tu ciudad, en un solo lugar{% endblock %}">
   <meta property="og:description" content="{% block og_descripcion %}Empleos, alojamientos, marketplace y eventos de tu ciudad en un solo lugar.{% endblock %}">
   <meta property="og:type" content="{% block og_tipo %}website{% endblock %}">
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
   <meta property="og:locale" content="es_PE">
+  {% block datos_estructurados %}{% endblock %}
   <meta property="og:image" content="{% block og_imagen %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo.png' %}{% endblock %}">
   <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">

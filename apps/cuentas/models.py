@@ -18,6 +18,11 @@ class UsuarioManager(BaseUserManager):
         if not email:
             raise ValueError("El correo electrónico es obligatorio.")
         email = self.normalize_email(email).lower()
+        # "createsuperuser" entrega la ciudad como número (su id); se convierte en la ciudad.
+        ciudad = extra.get("ciudad")
+        if ciudad is not None and not isinstance(ciudad, models.Model):
+            Ciudad = self.model._meta.get_field("ciudad").remote_field.model
+            extra["ciudad"] = Ciudad.objects.get(pk=ciudad)
         usuario = self.model(email=email, **extra)
         usuario.set_password(password)
         usuario.save(using=self._db)
