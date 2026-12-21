@@ -1,5 +1,7 @@
 # QHHATU: análisis del proyecto y plan para lanzarlo
 
+> **Documento histórico** (14/12/2026): análisis hecho al inicio, cuando existía el prototipo de bolt.new. El prototipo ya no forma parte del proyecto; QHHATU se construyó desde cero en Django siguiendo estas decisiones.
+
 Fecha: 14/12/2026
 Revisado: Entregable 01, Entregable 02 y el prototipo de bolt.new (`prototipo/project`).
 

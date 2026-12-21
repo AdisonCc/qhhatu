@@ -170,9 +170,6 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env("EMAIL_USE_TLS", "True") == "True"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "QHHATU <no-responder@qhhatu.local>")
 
-# Tamaño máximo de una foto subida (2 MB)
-TAMANO_MAXIMO_IMAGEN = 2 * 1024 * 1024
-
 # --- Avisos -----------------------------------------------------------------
 FOTOS_POR_AVISO = 6                          # máximo de fotos en un aviso
 TAMANO_MAXIMO_FOTO_AVISO = 8 * 1024 * 1024   # 8 MB por foto (luego se comprime a WebP)

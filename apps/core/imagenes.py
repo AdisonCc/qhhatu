@@ -27,10 +27,3 @@ def fondos_al_azar():
     fondos = [(ruta, lugar) for ruta, lugar in FONDOS if finders.find(ruta)]
     random.shuffle(fondos)
     return fondos or [FONDO_POR_DEFECTO]
-
-
-def video_tutorial():
-    for ruta in ("video/tutorial.mp4", "video/tutorial.webm"):
-        if finders.find(ruta):
-            return ruta
-    return None

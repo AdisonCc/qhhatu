@@ -1,14 +1,11 @@
 {% load static iconos %}
 {# Tutorial animado de la portada: un celular que muestra en bucle cómo se usa QHHATU. #}
-{# Solo HTML y CSS (pesa casi nada). Si existe static/video/tutorial.mp4, se muestra ese video en su lugar. #}
+{# Solo HTML y CSS: pesa casi nada y se ve nítido en cualquier pantalla. #}
 <figure class="tutorial relative mx-auto w-full max-w-[260px]" data-tutorial aria-label="Tutorial: cómo usar QHHATU en cuatro pasos">
   <div class="relative aspect-[9/18.5] w-full rounded-[2.6rem] bg-stone-900 p-2.5 shadow-2xl shadow-stone-900/30 ring-1 ring-stone-800">
     <div class="absolute left-1/2 top-3.5 z-20 h-5 w-24 -translate-x-1/2 rounded-full bg-stone-900"></div>
     <div class="relative h-full w-full overflow-hidden rounded-[2.1rem] bg-stone-50">
 
-      {% if video %}
-        <video src="{% static video %}" autoplay muted loop playsinline class="h-full w-full object-cover" aria-label="Video tutorial de QHHATU"></video>
-      {% else %}
       {# Barra superior fija #}
       <div class="flex items-center gap-1.5 border-b border-stone-200 bg-white px-4 pb-2.5 pt-9">
         <img src="{% static 'img/logo-160.png' %}" alt="" class="h-5 w-5">
@@ -96,11 +93,9 @@
           </div>
         </div>
       </div>
-      {% endif %}
     </div>
   </div>
 
-  {% if not video %}
   {# Pasos sincronizados con la animación #}
   <figcaption class="mt-5 flex items-center justify-center gap-1 whitespace-nowrap text-[11px] font-semibold text-stone-600">
     {% for nombre in tutorial_pasos %}
@@ -122,5 +117,4 @@
       });
     })();
   </script>
-  {% endif %}
 </figure>

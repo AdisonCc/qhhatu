@@ -44,11 +44,12 @@ Proyecto del curso Ingeniería de Software I, Universidad Nacional Micaela Basti
 | Carpeta | Contenido |
 |---|---|
 | `qhhatu/` | Configuración del proyecto |
-| `apps/` | Módulos: `cuentas`, `avisos`, `favoritos`, `reportes` |
+| `apps/` | Módulos: `core` (portada y páginas legales), `cuentas` (registro y perfil), `avisos` (avisos, favoritos, reportes y moderación) |
 | `templates/` | Pantallas HTML |
-| `static/` | CSS, imágenes y logo |
+| `static/` | CSS compilado, JavaScript, fuente, imágenes y logo |
+| `tailwind/` | CSS fuente (se compila con `npm run css`) |
 | `media/` | Fotos subidas por los usuarios (no se versiona) |
-| `docs/` | Entregables del curso |
+| `docs/` | Entregables del curso, análisis inicial y logo en alta resolución |
 
 ## Equipo
 

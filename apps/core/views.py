@@ -7,7 +7,6 @@ from django.db.models import Count
 from apps.avisos import categorias
 from apps.avisos.models import Aviso
 
-from .imagenes import video_tutorial
 from .models import Ciudad
 
 TUTORIAL_PASOS = ["Busca", "Elige", "Escribe", "Publica"]
@@ -27,7 +26,6 @@ def inicio(request):
         "recientes": publicos.select_related("ciudad").prefetch_related("fotos")[:8],
         "ciudades": Ciudad.objects.filter(activa=True),
         "ciudades_proximas": Ciudad.objects.filter(activa=False).count(),
-        "video": video_tutorial(),
         "tutorial_pasos": TUTORIAL_PASOS,
         "tutorial_avisos": TUTORIAL_AVISOS,
     })

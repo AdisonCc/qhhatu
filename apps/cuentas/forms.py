@@ -52,12 +52,6 @@ class CelularField(forms.CharField):
         return attrs
 
 
-def validar_imagen(imagen):
-    if imagen and hasattr(imagen, "size") and imagen.size > settings.TAMANO_MAXIMO_IMAGEN:
-        raise forms.ValidationError("La imagen no debe pesar más de 2 MB.")
-    return imagen
-
-
 class RegistroForm(AntiBotsMixin, EstiloTailwindMixin, UserCreationForm):
     """RF02: nombre completo, teléfono, ciudad, correo y contraseña."""
 
