@@ -189,7 +189,7 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "QHHATU <no-responder@qhhatu.loca
 BREVO_API_KEY = env("BREVO_API_KEY", "")
 
 # --- Avisos -----------------------------------------------------------------
-FOTOS_POR_AVISO = 6                          # máximo de fotos en un aviso
+FOTOS_POR_AVISO = 3                          # máximo de fotos en un aviso (cuida el espacio del servidor)
 TAMANO_MAXIMO_FOTO_AVISO = 8 * 1024 * 1024   # 8 MB por foto (luego se comprime a WebP)
 AVISOS_ACTIVOS_POR_USUARIO = 20              # evita que una sola cuenta llene la web
 DIAS_CONSERVAR_AVISOS = 90                   # luego "limpiar_avisos" borra fotos de avisos eliminados o vencidos

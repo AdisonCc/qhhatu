@@ -69,7 +69,7 @@ class AvisoForm(AntiBotsMixin, EstiloTailwindMixin, forms.ModelForm):
         self.fields["whatsapp"].help_text = "Se mostrará un botón para que te escriban por WhatsApp."
         self.fields["fotos"].help_text = (
             f"Hasta {settings.FOTOS_POR_AVISO} fotos JPG, PNG o WebP. "
-            "Las optimizamos y les quitamos la ubicación GPS antes de publicarlas."
+            "Las achicamos para que carguen rápido y les quitamos la ubicación GPS."
         )
 
         actuales = self.instance.fotos.count() if self.instance.pk else 0
@@ -125,7 +125,8 @@ class AvisoForm(AntiBotsMixin, EstiloTailwindMixin, forms.ModelForm):
         actuales = self.instance.fotos.count() if self.instance.pk else 0
         quitadas = len(datos.get("quitar_fotos") or [])
         total = actuales - quitadas + len(datos.get("fotos") or [])
-        if total > settings.FOTOS_POR_AVISO:
+        # Solo se revisa al agregar fotos: un aviso antiguo con más fotos se puede seguir editando.
+        if datos.get("fotos") and total > settings.FOTOS_POR_AVISO:
             self.add_error("fotos", f"Puedes tener como máximo {settings.FOTOS_POR_AVISO} fotos por aviso.")
 
         if not self.instance.pk:

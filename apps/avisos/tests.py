@@ -12,7 +12,8 @@ from PIL import Image
 from apps.core.models import Ciudad
 from apps.cuentas.models import Usuario
 
-from .models import Aviso, Reporte
+from .fotos import optimizar
+from .models import Aviso, FotoAviso, Reporte
 
 MEDIA_TEMPORAL = tempfile.mkdtemp()
 
@@ -171,7 +172,7 @@ class AvisosTests(TestCase):
         self.assertEqual(aviso.fotos.count(), 2)
         with Image.open(aviso.fotos.first().imagen.path) as img:
             self.assertEqual(img.format, "WEBP")
-            self.assertLessEqual(max(img.size), 1600)
+            self.assertLessEqual(max(img.size), 1280)
             self.assertNotIn(0x8825, img.getexif())  # sin GPS
 
     def test_tipo_debe_ser_de_la_categoria(self):
@@ -182,10 +183,33 @@ class AvisosTests(TestCase):
 
     def test_maximo_de_fotos(self):
         self.client.force_login(self.ana)
-        fotos = [foto_de_prueba(f"{i}.jpg", (50, 50)) for i in range(7)]
+        fotos = [foto_de_prueba(f"{i}.jpg", (50, 50)) for i in range(4)]
         r = self.client.post(reverse("avisos:publicar") + "?categoria=marketplace", self.datos_form(fotos=fotos))
-        self.assertContains(r, "como máximo 6 fotos")
+        self.assertContains(r, "como máximo 3 fotos")
         self.assertFalse(Aviso.objects.exists())
+
+    def test_fotos_quedan_livianas(self):
+        # Foto "real" de celular (con detalle, no un color plano) de 4000x3000.
+        foto = Image.effect_noise((4000, 3000), 40).convert("RGB")
+        entrada = BytesIO()
+        foto.save(entrada, "JPEG", quality=92)
+        resultado = optimizar(SimpleUploadedFile("cel.jpg", entrada.getvalue()))
+        self.assertLess(resultado.size, len(entrada.getvalue()) / 4)
+        with Image.open(resultado) as img:
+            self.assertEqual(max(img.size), 1280)
+
+    def test_aviso_antiguo_con_mas_fotos_se_puede_editar(self):
+        aviso = self.crear(categoria="marketplace", tipo="usado")
+        for i in range(5):
+            FotoAviso.objects.create(aviso=aviso, imagen=optimizar(foto_de_prueba(f"{i}.jpg", (50, 50))))
+        self.client.force_login(self.ana)
+        r = self.client.post(reverse("avisos:editar", args=[aviso.pk]), self.datos_form(titulo="Laptop Lenovo rebajada"))
+        self.assertEqual(r.status_code, 302)
+        aviso.refresh_from_db()
+        self.assertEqual(aviso.titulo, "Laptop Lenovo rebajada")
+        # Pero no se pueden agregar más fotos.
+        r = self.client.post(reverse("avisos:editar", args=[aviso.pk]), self.datos_form(fotos=[foto_de_prueba("x.jpg", (50, 50))]))
+        self.assertContains(r, "como máximo 3 fotos")
 
     def test_archivo_que_no_es_imagen(self):
         self.client.force_login(self.ana)

@@ -1,7 +1,7 @@
 """
 Procesa las fotos de los avisos antes de guardarlas:
 - corrige la orientación de las fotos tomadas con celular,
-- las achica a 1600 px como máximo y las convierte a WebP (pesan mucho menos),
+- las achica a 1280 px como máximo y las convierte a WebP livianas (unos 50-150 KB cada una),
 - elimina los metadatos EXIF (por ejemplo, la ubicación GPS de quien tomó la foto).
 """
 import uuid
@@ -10,7 +10,8 @@ from io import BytesIO
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
 
-LADO_MAXIMO = 1600
+LADO_MAXIMO = 1280
+CALIDAD = 72  # buena a la vista en celular y laptop, y ocupa poco espacio
 
 
 def optimizar(archivo, lado=LADO_MAXIMO):
@@ -21,7 +22,7 @@ def optimizar(archivo, lado=LADO_MAXIMO):
             imagen = imagen.convert("RGBA" if "transparency" in imagen.info else "RGB")
         imagen.thumbnail((lado, lado), Image.Resampling.LANCZOS)
         salida = BytesIO()
-        imagen.save(salida, format="WEBP", quality=82, method=4)  # sin exif = sin GPS
+        imagen.save(salida, format="WEBP", quality=CALIDAD, method=6)  # sin exif = sin GPS
     return ContentFile(salida.getvalue(), name=f"{uuid.uuid4().hex}.webp")
 
 
