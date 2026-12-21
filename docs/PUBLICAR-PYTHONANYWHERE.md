@@ -114,6 +114,18 @@ Para guardar en `nano`: **Ctrl+O**, Enter y luego **Ctrl+X** para salir.
 - **`ADMIN_URL`:** el panel de administración quedará en esa dirección. Invéntala y que termine en `/`.
 - **`CORREO_CONTACTO`** aparece en los Términos y la Política de Privacidad.
 
+### Forma fácil: el asistente
+
+Cuando ya tengas las claves de Brevo y Cloudflare (paso 4), en vez de editar el `.env` a mano puedes usar:
+
+```bash
+workon qhhatu
+cd ~/QHAATU
+python manage.py configurar_servicios
+```
+
+Te pregunta una por una: el correo de contacto, la clave de Brevo, el remitente, las dos claves de Cloudflare y el código de Google. **Las claves secretas no se ven mientras las escribes.** Comprueba con Brevo y con Cloudflare que funcionen, y solo guarda las que funcionan. También puede mandarte un correo de prueba. Si dejas algo en blanco, se queda como estaba. Al terminar, en la pestaña **Web**, haz clic en **Reload**.
+
 ## 6. Preparar Django
 
 ```bash

@@ -206,3 +206,78 @@ class BuscadoresTests(TestCase):
     def test_etiqueta_de_google_search_console(self):
         r = self.client.get(reverse("core:inicio"))
         self.assertContains(r, '<meta name="google-site-verification" content="abc123">', html=False)
+
+
+class AsistenteServiciosTests(TestCase):
+    """python manage.py configurar_servicios: pone las claves en el .env sin editarlo a mano."""
+
+    def setUp(self):
+        import tempfile
+        self.carpeta = Path(tempfile.mkdtemp())
+        self.env = self.carpeta / ".env"
+        self.env.write_text('SECRET_KEY="no-tocar#$"\nDEBUG=False\nCORREO_CONTACTO=\nTURNSTILE_SITE_KEY=\n', encoding="utf-8")
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.carpeta, ignore_errors=True)
+
+    def correr(self, respuestas, secretos, brevo_ok=True, cloudflare_errores=("invalid-input-response",)):
+        import io
+        import json
+        from urllib.error import HTTPError
+        from django.core.management import call_command
+
+        def falso_urlopen(peticion, timeout=None):
+            r = mock.MagicMock()
+            if "api.brevo.com/v3/account" in peticion.full_url:
+                if not brevo_ok:
+                    raise HTTPError(peticion.full_url, 401, "no", {}, io.BytesIO(b"{}"))
+                r.__enter__.return_value = io.BytesIO(json.dumps({"email": "cuenta@qhhatu.test"}).encode())
+            else:
+                r.__enter__.return_value = io.BytesIO(json.dumps({"success": False, "error-codes": list(cloudflare_errores)}).encode())
+            return r
+
+        salida = io.StringIO()
+        with override_settings(BASE_DIR=self.carpeta), \
+                mock.patch("builtins.input", side_effect=respuestas), \
+                mock.patch("getpass.getpass", side_effect=secretos), \
+                mock.patch("apps.core.management.commands.configurar_servicios.urlopen", side_effect=falso_urlopen):
+            call_command("configurar_servicios", stdout=salida)
+        from apps.core.management.commands.configurar_servicios import leer_env
+        return leer_env(self.env)[1], salida.getvalue()
+
+    def test_guarda_todo_y_no_toca_lo_demas(self):
+        valores, salida = self.correr(
+            ["contacto@qhhatu.test", "", "hola@qhhatu.test", "n", "sitio-123", '<meta name="google-site-verification" content="g-456" />'],
+            ["xkeysib-clave", "secreta-789"],
+        )
+        self.assertEqual(valores["SECRET_KEY"], "no-tocar#$")
+        self.assertEqual(valores["CORREO_CONTACTO"], "contacto@qhhatu.test")
+        self.assertEqual(valores["EMAIL_BACKEND"], "apps.core.correo.BrevoBackend")
+        self.assertEqual(valores["BREVO_API_KEY"], "xkeysib-clave")
+        self.assertEqual(valores["DEFAULT_FROM_EMAIL"], "QHHATU <hola@qhhatu.test>")
+        self.assertEqual(valores["TURNSTILE_SECRET_KEY"], "secreta-789")
+        self.assertEqual(valores["GOOGLE_VERIFICACION"], "g-456")
+        self.assertNotIn("xkeysib-clave", salida)  # las claves secretas nunca se muestran
+        self.assertNotIn("secreta-789", salida)
+        # el .env sigue siendo legible por Django/dotenv
+        from dotenv import dotenv_values
+        self.assertEqual(dotenv_values(self.env)["DEFAULT_FROM_EMAIL"], "QHHATU <hola@qhhatu.test>")
+
+    def test_clave_mala_no_se_guarda(self):
+        valores, salida = self.correr(
+            ["", "", "hola@qhhatu.test", "sitio-123", ""],
+            ["xkeysib-mala", "secreta-mala"],
+            brevo_ok=False, cloudflare_errores=("invalid-input-secret",),
+        )
+        self.assertNotIn("BREVO_API_KEY", valores)
+        self.assertNotIn("EMAIL_BACKEND", valores)
+        self.assertEqual(valores["TURNSTILE_SITE_KEY"], "")
+        self.assertIn("No se activó Brevo", salida)
+        self.assertIn("No se activó el anti-bots", salida)
+
+    def test_todo_en_blanco_no_cambia_nada(self):
+        antes = self.env.read_text(encoding="utf-8")
+        _, salida = self.correr(["", "", "", ""], ["", ""])
+        self.assertEqual(self.env.read_text(encoding="utf-8"), antes)
+        self.assertIn("No hubo cambios", salida)
