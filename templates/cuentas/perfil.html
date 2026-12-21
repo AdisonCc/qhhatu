@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load iconos %}
 {% block titulo %}Mi perfil{% endblock %}
 {% block contenido %}
 <section class="mx-auto my-10 max-w-3xl px-4">
@@ -12,7 +13,7 @@
 
   <div class="mt-8 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
     <h2 class="text-lg font-bold">Mis datos</h2>
-    <p class="text-sm text-stone-500">Estos datos <strong>no</strong> se muestran en tus avisos. En cada aviso eliges qué contacto mostrar.</p>
+    <p class="text-sm text-stone-500">Tu correo y tu teléfono <strong>no</strong> se muestran en tus avisos: en cada aviso eliges qué WhatsApp mostrar.</p>
     <form method="post" enctype="multipart/form-data" class="mt-6 space-y-4" novalidate>
       {% csrf_token %}
       {% include "partials/errores_form.html" %}
@@ -30,8 +31,14 @@
   </div>
 
   <div class="mt-6 grid gap-4 sm:grid-cols-2">
-    <div class="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-stone-500">📋 <strong>Mis publicaciones</strong><br><span class="text-sm">Disponible en el siguiente paso.</span></div>
-    <div class="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-stone-500">❤️ <strong>Mis favoritos</strong><br><span class="text-sm">Disponible en el siguiente paso.</span></div>
+    <a href="{% url 'avisos:mis_avisos' %}" class="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-5 hover:border-marca-300 hover:shadow-sm">
+      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-marca-50 text-marca-600">{% icono "list" "h-5 w-5" %}</span>
+      <span><span class="block font-semibold">Mis avisos</span><span class="text-sm text-stone-500">Edita, pausa o renueva</span></span>
+    </a>
+    <div class="flex items-center gap-4 rounded-2xl border border-dashed border-stone-300 p-5 text-stone-500">
+      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-stone-100">{% icono "heart" "h-5 w-5" %}</span>
+      <span><span class="block font-semibold">Mis favoritos</span><span class="text-sm">Llega en el Paso 7</span></span>
+    </div>
   </div>
 </section>
 {% endblock %}

@@ -1,35 +1,20 @@
 from django.shortcuts import render
 
+from django.db.models import Count
+
+from apps.avisos import categorias
+from apps.avisos.models import Aviso
+
 from .models import Ciudad
-
-CATEGORIAS = [
-    {
-        "slug": "empleos", "nombre": "Empleos y prácticas", "icono": "briefcase",
-        "texto": "Ofertas de trabajo, prácticas preprofesionales y trabajos por temporada.",
-        "imagen": "img/categorias/empleos.webp",
-    },
-    {
-        "slug": "alojamientos", "nombre": "Alojamientos", "icono": "home",
-        "texto": "Cuartos, minidepartamentos y casas en alquiler cerca de ti.",
-        "imagen": "img/categorias/alojamientos.webp",
-    },
-    {
-        "slug": "marketplace", "nombre": "Marketplace", "icono": "bag",
-        "texto": "Compra y vende entre vecinos: tecnología, ropa, muebles y más.",
-        "imagen": "img/categorias/marketplace.webp",
-    },
-    {
-        "slug": "eventos", "nombre": "Eventos", "icono": "calendar",
-        "texto": "Ferias, conciertos, talleres y fiestas costumbristas.",
-        "imagen": "img/categorias/eventos.webp",
-    },
-]
-
 
 def inicio(request):
     """RF01: portada pública, sin exigir sesión."""
+    publicos = Aviso.objects.publicos()
+    conteo = dict(publicos.values_list("categoria").annotate(n=Count("pk")).order_by())
+    lista = [{**c, "total": conteo.get(c["slug"], 0)} for c in categorias.lista()]
     return render(request, "core/inicio.html", {
-        "categorias": CATEGORIAS,
+        "categorias": lista,
+        "recientes": publicos.select_related("ciudad").prefetch_related("fotos")[:8],
         "ciudades": Ciudad.objects.filter(activa=True),
         "ciudades_proximas": Ciudad.objects.filter(activa=False).count(),
     })

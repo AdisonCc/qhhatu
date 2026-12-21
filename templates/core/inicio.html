@@ -20,7 +20,7 @@
         Empleos, cuartos en alquiler, compra y venta y eventos locales. Sin buscar en diez grupos distintos.
       </p>
 
-      <form action="{% url 'core:inicio' %}#categorias" method="get" role="search"
+      <form action="{% url 'avisos:listado' %}" method="get" role="search"
             class="mt-8 flex flex-col gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-lg shadow-stone-900/5 sm:flex-row sm:items-center">
         <label class="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2">
           <span class="text-stone-400">{% icono "search" "h-5 w-5" %}</span>
@@ -31,7 +31,7 @@
           <span class="text-stone-400">{% icono "pin" "h-5 w-5" %}</span>
           <span class="sr-only">Ciudad</span>
           <select name="ciudad" class="w-full bg-transparent pr-1 text-[15px] font-medium focus:outline-none sm:w-32">
-            {% for c in ciudades %}<option value="{{ c.slug }}">{{ c.nombre }}</option>{% endfor %}
+            {% for c in ciudades %}<option value="{{ c.slug }}" {% if user.is_authenticated and user.ciudad_id == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
           </select>
         </label>
         <button class="rounded-xl bg-marca-600 px-6 py-3 text-sm font-semibold text-white hover:bg-marca-700">Buscar</button>
@@ -39,10 +39,10 @@
 
       <div class="mt-5 flex flex-wrap items-center gap-2 text-sm text-stone-500">
         <span>Lo más buscado:</span>
-        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Prácticas</a>
-        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Cuarto amoblado</a>
-        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Laptop</a>
-        <a href="#categorias" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Feria</a>
+        <a href="{% url 'avisos:categoria' 'empleos' %}?q=prácticas" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Prácticas</a>
+        <a href="{% url 'avisos:categoria' 'alojamientos' %}?q=cuarto+amoblado" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Cuarto amoblado</a>
+        <a href="{% url 'avisos:categoria' 'marketplace' %}?q=laptop" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Laptop</a>
+        <a href="{% url 'avisos:categoria' 'eventos' %}?q=feria" class="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200 hover:ring-stone-300">Feria</a>
       </div>
     </div>
 
@@ -76,7 +76,7 @@
       <p class="text-sm font-semibold text-marca-600">Categorías</p>
       <h2 class="mt-1 text-3xl font-extrabold sm:text-4xl">¿Qué estás buscando?</h2>
     </div>
-    <p class="max-w-sm text-stone-500">Los avisos estarán disponibles muy pronto. Crea tu cuenta para ser de los primeros en publicar.</p>
+    <a href="{% url 'avisos:listado' %}" class="inline-flex items-center gap-1.5 font-semibold text-marca-700 hover:text-marca-800">Ver todos los avisos {% icono "arrow-right" "h-4 w-4" %}</a>
   </div>
 
   <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -86,14 +86,30 @@
       <div class="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/25 to-transparent"></div>
       <div class="absolute inset-x-0 bottom-0 p-5 text-white">
         <span class="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur">{% icono c.icono "h-5 w-5" %}</span>
-        <h3 class="text-lg font-bold">{{ c.nombre }}</h3>
+        <h3 class="text-lg font-bold"><a href="{% url 'avisos:categoria' c.slug %}" class="after:absolute after:inset-0">{{ c.nombre }}</a></h3>
         <p class="mt-1 text-sm leading-snug text-white/75">{{ c.texto }}</p>
-        <p class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-oro-500 px-2.5 py-0.5 text-xs font-bold text-tinta">Muy pronto</p>
+        <p class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25 backdrop-blur">{% if c.total %}{{ c.total }} aviso{{ c.total|pluralize }}{% else %}Sé el primero en publicar{% endif %} {% icono "arrow-right" "h-3.5 w-3.5" %}</p>
       </div>
     </article>
     {% endfor %}
   </div>
 </section>
+
+{# ---------- Avisos recientes ---------- #}
+{% if recientes %}
+<section class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+  <div class="flex items-end justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold text-marca-600">Recién publicados</p>
+      <h2 class="mt-1 text-3xl font-extrabold sm:text-4xl">Lo nuevo en QHHATU</h2>
+    </div>
+    <a href="{% url 'avisos:listado' %}" class="hidden shrink-0 items-center gap-1.5 font-semibold text-marca-700 hover:text-marca-800 sm:inline-flex">Ver todos {% icono "arrow-right" "h-4 w-4" %}</a>
+  </div>
+  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    {% for aviso in recientes %}{% include "avisos/_tarjeta.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
 
 {# ---------- Cómo funciona ---------- #}
 <section class="border-y border-stone-200 bg-white">
@@ -134,7 +150,7 @@
       </div>
       <div class="flex gap-3 lg:col-span-4 lg:justify-end">
         {% if user.is_authenticated %}
-          <a href="{% url 'cuentas:perfil' %}" class="inline-flex items-center gap-2 rounded-xl bg-oro-500 px-6 py-3.5 font-semibold text-tinta hover:bg-oro-400">Ir a mi perfil {% icono "arrow-right" "h-4 w-4" "2.25" %}</a>
+          <a href="{% url 'avisos:publicar' %}" class="inline-flex items-center gap-2 rounded-xl bg-oro-500 px-6 py-3.5 font-semibold text-tinta hover:bg-oro-400">Publicar aviso {% icono "arrow-right" "h-4 w-4" "2.25" %}</a>
         {% else %}
           <a href="{% url 'cuentas:registro' %}" class="inline-flex items-center gap-2 rounded-xl bg-oro-500 px-6 py-3.5 font-semibold text-tinta hover:bg-oro-400">Crear cuenta gratis {% icono "arrow-right" "h-4 w-4" "2.25" %}</a>
         {% endif %}

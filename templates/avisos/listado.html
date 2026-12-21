@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}{% if categoria %}{{ categoria.nombre }}{% else %}Todos los avisos{% endif %}{% if ciudad %} en {{ ciudad.nombre }}{% endif %}{% endblock %}
+{% block contenido %}
+<section class="border-b border-stone-200 bg-white">
+  <div class="mx-auto max-w-7xl px-4 pb-6 pt-10 sm:px-6 lg:px-8">
+    <h1 class="text-3xl font-extrabold sm:text-4xl">
+      {% if categoria %}{{ categoria.nombre }}{% else %}Todos los avisos{% endif %}
+      {% if ciudad %}<span class="text-marca-600">en {{ ciudad.nombre }}</span>{% endif %}
+    </h1>
+    <p class="mt-2 text-stone-500">
+      {% if q %}Resultados para «{{ q }}» · {% endif %}{{ pagina.paginator.count }} aviso{{ pagina.paginator.count|pluralize }} publicado{{ pagina.paginator.count|pluralize }}
+    </p>
+
+    <form method="get" role="search" class="mt-6 flex flex-col gap-2 sm:flex-row">
+      <label class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-white px-3.5 ring-1 ring-stone-300 focus-within:ring-2 focus-within:ring-marca-500">
+        <span class="text-stone-400">{% icono "search" "h-5 w-5" %}</span>
+        <span class="sr-only">Buscar</span>
+        <input name="q" value="{{ q }}" type="search" placeholder="Buscar en {% if categoria %}{{ categoria.nombre|lower }}{% else %}todos los avisos{% endif %}" class="w-full bg-transparent py-2.5 text-[15px] placeholder-stone-400 focus:outline-none">
+      </label>
+      <label class="flex items-center gap-2 rounded-xl bg-white px-3.5 ring-1 ring-stone-300 focus-within:ring-2 focus-within:ring-marca-500">
+        <span class="text-stone-400">{% icono "pin" "h-5 w-5" %}</span>
+        <span class="sr-only">Ciudad</span>
+        <select name="ciudad" class="w-full bg-transparent py-2.5 text-[15px] font-medium focus:outline-none sm:w-40">
+          <option value="">Todas las ciudades</option>
+          {% for c in ciudades %}<option value="{{ c.slug }}" {% if c == ciudad %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="rounded-xl bg-marca-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-marca-700">Buscar</button>
+    </form>
+
+    <nav class="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 text-sm font-semibold sm:mx-0 sm:px-0" aria-label="Categorías">
+      <a href="{% url 'avisos:listado' %}{% if filtros %}?{{ filtros }}{% endif %}"
+         class="shrink-0 rounded-full px-4 py-2 {% if not categoria %}bg-tinta text-white{% else %}bg-stone-100 text-stone-700 hover:bg-stone-200{% endif %}">Todos</a>
+      {% for c in categorias %}
+        <a href="{% url 'avisos:categoria' c.slug %}{% if filtros %}?{{ filtros }}{% endif %}"
+           class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 {% if categoria.slug == c.slug %}bg-tinta text-white{% else %}bg-stone-100 text-stone-700 hover:bg-stone-200{% endif %}">
+          {% icono c.icono "h-4 w-4" %} {{ c.nombre }}
+        </a>
+      {% endfor %}
+    </nav>
+  </div>
+</section>
+
+<section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+  {% if pagina.object_list %}
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {% for aviso in pagina.object_list %}{% include "avisos/_tarjeta.html" %}{% endfor %}
+    </div>
+
+    {% if pagina.has_other_pages %}
+      <nav class="mt-10 flex items-center justify-center gap-3 text-sm font-semibold" aria-label="Páginas">
+        {% if pagina.has_previous %}
+          <a href="?{% if filtros %}{{ filtros }}&{% endif %}pagina={{ pagina.previous_page_number }}" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 hover:bg-stone-50">{% icono "arrow-left" "h-4 w-4" %} Anterior</a>
+        {% endif %}
+        <span class="text-stone-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+        {% if pagina.has_next %}
+          <a href="?{% if filtros %}{{ filtros }}&{% endif %}pagina={{ pagina.next_page_number }}" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 hover:bg-stone-50">Siguiente {% icono "arrow-right" "h-4 w-4" %}</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="mx-auto max-w-md py-16 text-center">
+      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">{% icono "search" "h-7 w-7" %}</span>
+      <h2 class="mt-5 text-xl font-bold">{% if q or ciudad %}No encontramos avisos con esos filtros{% else %}Todavía no hay avisos aquí{% endif %}</h2>
+      <p class="mt-2 text-stone-500">{% if q or ciudad %}Prueba con otra palabra o en otra ciudad.{% else %}Sé la primera persona en publicar en esta categoría.{% endif %}</p>
+      <a href="{% url 'avisos:publicar' %}{% if categoria %}?categoria={{ categoria.slug }}{% endif %}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tinta px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">{% icono "plus" "h-4 w-4" "2.25" %} Publicar aviso</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

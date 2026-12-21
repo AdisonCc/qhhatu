@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static iconos %}
+{% block titulo %}{% if nuevo %}Publicar {{ categoria.singular }}{% else %}Editar aviso{% endif %}{% endblock %}
+{% block contenido %}
+<section class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+  {% if nuevo %}
+    <a href="{% url 'avisos:publicar' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-stone-500 hover:text-tinta">{% icono "arrow-left" "h-4 w-4" %} Cambiar categoría</a>
+    <p class="mt-4 text-sm font-semibold text-marca-600">Paso 2 de 2 · {{ categoria.nombre }}</p>
+    <h1 class="mt-1 text-3xl font-extrabold">Publica tu {{ categoria.singular }}</h1>
+  {% else %}
+    <a href="{{ aviso.get_absolute_url }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-stone-500 hover:text-tinta">{% icono "arrow-left" "h-4 w-4" %} Volver al aviso</a>
+    <h1 class="mt-4 text-3xl font-extrabold">Editar aviso</h1>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="mt-8 space-y-6" novalidate>
+    {% csrf_token %}
+    {% include "partials/errores_form.html" %}
+
+    <fieldset class="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+      <legend class="sr-only">Lo principal</legend>
+      <h2 class="text-lg font-bold">Lo principal</h2>
+      {% include "partials/campo.html" with campo=form.titulo %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "partials/campo.html" with campo=form.tipo %}
+        {% include "partials/campo.html" with campo=form.precio %}
+      </div>
+      {% if form.fecha_evento %}{% include "partials/campo.html" with campo=form.fecha_evento %}{% endif %}
+      {% include "partials/campo.html" with campo=form.descripcion %}
+    </fieldset>
+
+    <fieldset class="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+      <legend class="sr-only">Fotos</legend>
+      <h2 class="text-lg font-bold">Fotos</h2>
+      {% if form.quitar_fotos and aviso.fotos.all %}
+        <div>
+          <p class="mb-2 text-sm font-medium text-stone-700">Fotos actuales <span class="font-normal text-stone-500">· marca las que quieras quitar</span></p>
+          <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+            {% for opcion in form.quitar_fotos %}
+              <label class="group relative block cursor-pointer overflow-hidden rounded-xl ring-1 ring-stone-200 has-[:checked]:ring-2 has-[:checked]:ring-carmin-500">
+                <img src="{{ opcion.data.value.instance.imagen.url }}" alt="Foto {{ forloop.counter }}" class="aspect-square w-full object-cover group-has-[:checked]:opacity-40">
+                <span class="absolute right-1.5 top-1.5 rounded-md bg-white/95 p-0.5">{{ opcion.tag }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      <div>
+        <label for="{{ form.fotos.id_for_label }}" class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 px-4 py-8 text-center hover:border-marca-400 hover:bg-marca-50/40">
+          <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-marca-600 shadow-sm">{% icono "camera" "h-6 w-6" %}</span>
+          <span class="text-sm font-semibold">Elegir fotos</span>
+          <span class="text-xs text-stone-500" data-contador>Puedes elegir varias a la vez</span>
+        </label>
+        <input type="file" name="{{ form.fotos.html_name }}" id="{{ form.fotos.id_for_label }}" multiple accept="image/jpeg,image/png,image/webp" class="sr-only"
+               onchange="this.closest('div').querySelector('[data-contador]').textContent = this.files.length ? this.files.length + ' foto(s) elegida(s)' : 'Puedes elegir varias a la vez'">
+        <p class="mt-1.5 text-xs leading-relaxed text-stone-500">{{ form.fotos.help_text }}</p>
+        {% for e in form.fotos.errors %}<p class="mt-1.5 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+      <legend class="sr-only">Ubicación y contacto</legend>
+      <h2 class="text-lg font-bold">Ubicación y contacto</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "partials/campo.html" with campo=form.ciudad %}
+        {% include "partials/campo.html" with campo=form.whatsapp %}
+      </div>
+      {% include "partials/campo.html" with campo=form.referencia %}
+    </fieldset>
+
+    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-xs leading-relaxed text-stone-500">Al publicar aceptas los <a href="{% url 'core:terminos' %}" class="font-medium text-marca-700 underline">Términos y Condiciones</a>.<br>Tu aviso estará visible 30 días y luego podrás renovarlo.</p>
+      <button class="inline-flex items-center justify-center gap-2 rounded-xl bg-marca-600 px-7 py-3 font-semibold text-white hover:bg-marca-700">
+        {% if nuevo %}{% icono "megaphone" "h-5 w-5" %} Publicar aviso{% else %}{% icono "check" "h-5 w-5" "2.25" %} Guardar cambios{% endif %}
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}

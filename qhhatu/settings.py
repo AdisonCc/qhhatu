@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     # Módulos de QHHATU
     "apps.core",
     "apps.cuentas",
+    "apps.avisos",
 ]
 
 MIDDLEWARE = [
@@ -152,3 +153,8 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "QHHATU <no-responder@qhhatu.loca
 
 # Tamaño máximo de una foto subida (2 MB)
 TAMANO_MAXIMO_IMAGEN = 2 * 1024 * 1024
+
+# --- Avisos -----------------------------------------------------------------
+FOTOS_POR_AVISO = 6                          # máximo de fotos en un aviso
+TAMANO_MAXIMO_FOTO_AVISO = 8 * 1024 * 1024   # 8 MB por foto (luego se comprime a WebP)
+AVISOS_ACTIVOS_POR_USUARIO = 20              # evita que una sola cuenta llene la web

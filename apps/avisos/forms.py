@@ -1,0 +1,126 @@
+from django import forms
+from django.conf import settings
+from django.utils import timezone
+
+from apps.cuentas.forms import CLASE_CHECK, CLASE_INPUT, EstiloTailwindMixin
+
+from . import categorias
+from .models import Aviso, FotoAviso
+
+
+class VariosArchivosInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class VariasImagenesField(forms.ImageField):
+    """Permite elegir varias fotos a la vez (forma recomendada por Django)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", VariosArchivosInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        if not data:
+            return []
+        if not isinstance(data, (list, tuple)):
+            data = [data]
+        return [super(VariasImagenesField, self).clean(d, initial) for d in data]
+
+
+class AvisoForm(EstiloTailwindMixin, forms.ModelForm):
+    """RF de publicación: el mismo formulario sirve para las 4 categorías."""
+
+    tipo = forms.ChoiceField()
+    fotos = VariasImagenesField(required=False, label="Fotos")
+    quitar_fotos = forms.ModelMultipleChoiceField(
+        queryset=FotoAviso.objects.none(), required=False, widget=forms.CheckboxSelectMultiple,
+        label="Quitar fotos",
+    )
+
+    class Meta:
+        model = Aviso
+        fields = ("titulo", "tipo", "descripcion", "precio", "fecha_evento", "ciudad", "referencia", "whatsapp")
+        widgets = {
+            "descripcion": forms.Textarea(attrs={"rows": 6}),
+            "precio": forms.NumberInput(attrs={"min": "0", "step": "0.01", "inputmode": "decimal", "placeholder": "0.00"}),
+            "fecha_evento": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+            "whatsapp": forms.TextInput(attrs={"inputmode": "numeric", "placeholder": "9XXXXXXXX", "autocomplete": "tel"}),
+            "referencia": forms.TextInput(attrs={"placeholder": "Ej. Jr. Arequipa, a media cuadra de la plaza"}),
+        }
+
+    def __init__(self, *args, categoria, usuario, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.categoria = categoria
+        self.usuario = usuario
+        info = categorias.CATEGORIAS[categoria]
+
+        self.fields["tipo"].label = info["etiqueta_tipo"]
+        self.fields["tipo"].choices = [("", "Elige una opción")] + info["tipos"]
+        self.fields["tipo"].widget.attrs["class"] = CLASE_INPUT
+        self.fields["titulo"].widget.attrs.update(placeholder=info["ejemplo_titulo"], maxlength=100)
+        self.fields["descripcion"].widget.attrs["placeholder"] = (
+            "Cuenta los detalles importantes: horarios, requisitos, qué incluye, estado, etc."
+        )
+        self.fields["precio"].label = info["etiqueta_precio"]
+        self.fields["precio"].help_text = info["ayuda_precio"]
+        self.fields["ciudad"].empty_label = "Elige la ciudad"
+        self.fields["whatsapp"].help_text = "Se mostrará un botón para que te escriban por WhatsApp."
+        self.fields["fotos"].help_text = (
+            f"Hasta {settings.FOTOS_POR_AVISO} fotos JPG, PNG o WebP. "
+            "Las optimizamos y les quitamos la ubicación GPS antes de publicarlas."
+        )
+
+        if categoria == categorias.EVENTOS:
+            self.fields["fecha_evento"].required = True
+        else:
+            del self.fields["fecha_evento"]
+
+        if self.instance.pk:
+            self.fields["quitar_fotos"].widget.attrs["class"] = CLASE_CHECK
+            self.fields["quitar_fotos"].queryset = self.instance.fotos.all()
+        else:
+            del self.fields["quitar_fotos"]
+            self.initial.setdefault("whatsapp", usuario.telefono)
+            self.initial.setdefault("ciudad", usuario.ciudad_id)
+
+    def clean_titulo(self):
+        titulo = " ".join(self.cleaned_data["titulo"].split())
+        if len(titulo) < 10:
+            raise forms.ValidationError("El título debe tener al menos 10 caracteres.")
+        return titulo
+
+    def clean_descripcion(self):
+        descripcion = self.cleaned_data["descripcion"].strip()
+        if len(descripcion) < 20:
+            raise forms.ValidationError("Describe tu aviso con al menos 20 caracteres.")
+        return descripcion
+
+    def clean_fecha_evento(self):
+        fecha = self.cleaned_data.get("fecha_evento")
+        cambio = "fecha_evento" in self.changed_data
+        if fecha and (not self.instance.pk or cambio) and fecha < timezone.now():
+            raise forms.ValidationError("La fecha del evento debe ser en el futuro.")
+        return fecha
+
+    def clean_fotos(self):
+        fotos = self.cleaned_data["fotos"]
+        for foto in fotos:
+            if foto.size > settings.TAMANO_MAXIMO_FOTO_AVISO:
+                raise forms.ValidationError(f"«{foto.name}» pesa más de 8 MB.")
+        return fotos
+
+    def clean(self):
+        datos = super().clean()
+        actuales = self.instance.fotos.count() if self.instance.pk else 0
+        quitadas = len(datos.get("quitar_fotos") or [])
+        total = actuales - quitadas + len(datos.get("fotos") or [])
+        if total > settings.FOTOS_POR_AVISO:
+            self.add_error("fotos", f"Puedes tener como máximo {settings.FOTOS_POR_AVISO} fotos por aviso.")
+
+        if not self.instance.pk:
+            activos = Aviso.objects.filter(usuario=self.usuario, estado=Aviso.Estado.ACTIVO).count()
+            if activos >= settings.AVISOS_ACTIVOS_POR_USUARIO:
+                raise forms.ValidationError(
+                    f"Ya tienes {activos} avisos publicados, el máximo permitido. Pausa o elimina alguno para publicar otro."
+                )
+        return datos

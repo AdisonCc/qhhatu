@@ -10,6 +10,7 @@ admin.site.index_title = "Panel de administración"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("cuentas/", include("apps.cuentas.urls")),
+    path("avisos/", include("apps.avisos.urls")),
     path("", include("apps.core.urls")),
 ]
 

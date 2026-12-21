@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static iconos %}
+{% block titulo %}Publicar un aviso{% endblock %}
+{% block contenido %}
+<section class="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+  <p class="text-sm font-semibold text-marca-600">Paso 1 de 2</p>
+  <h1 class="mt-1 text-3xl font-extrabold sm:text-4xl">¿Qué quieres publicar?</h1>
+  <p class="mt-2 text-stone-500">Elige la categoría. Publicar es gratis y tu aviso dura 30 días.</p>
+
+  <div class="mt-8 grid gap-4 sm:grid-cols-2">
+    {% for c in categorias %}
+      <a href="?categoria={{ c.slug }}" class="group flex items-center gap-4 rounded-3xl border border-stone-200 bg-white p-3 pr-5 transition hover:border-marca-300 hover:shadow-lg hover:shadow-stone-900/5">
+        <img src="{% static c.imagen %}" alt="" class="h-24 w-24 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-28">
+        <span class="min-w-0 flex-1">
+          <span class="flex items-center gap-2 text-lg font-bold">{% icono c.icono "h-5 w-5 text-marca-600" %} {{ c.nombre }}</span>
+          <span class="mt-1 block text-sm leading-snug text-stone-500">{{ c.texto }}</span>
+        </span>
+        <span class="text-stone-300 transition group-hover:translate-x-0.5 group-hover:text-marca-600">{% icono "arrow-right" "h-5 w-5" %}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

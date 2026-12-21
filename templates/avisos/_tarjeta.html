@@ -1,0 +1,34 @@
+{% load static iconos avisos_extras %}
+{# Tarjeta de un aviso. Uso: include "avisos/_tarjeta.html" with aviso=a #}
+<article class="group relative flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-stone-900/5">
+  <div class="relative aspect-[4/3] overflow-hidden bg-stone-100">
+    {% with foto=aviso.portada %}
+      {% if foto %}
+        <img src="{{ foto.imagen.url }}" alt="" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
+      {% else %}
+        <img src="{% static aviso.info_categoria.imagen %}" alt="" class="h-full w-full object-cover opacity-60 grayscale-[35%]" loading="lazy">
+        <span class="absolute inset-0 flex items-center justify-center">
+          <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/90 text-stone-500 shadow">{% icono aviso.info_categoria.icono "h-6 w-6" %}</span>
+        </span>
+      {% endif %}
+    {% endwith %}
+    <span class="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur">
+      {% icono aviso.info_categoria.icono "h-3.5 w-3.5" %} {{ aviso.get_tipo_display|default:aviso.info_categoria.nombre }}
+    </span>
+  </div>
+  <div class="flex flex-1 flex-col p-4">
+    <p class="text-lg font-extrabold tracking-tight">
+      {% if aviso.precio is not None %}{{ aviso.precio|soles }}{% else %}<span class="text-base font-bold text-marca-700">{{ aviso.texto_precio }}</span>{% endif %}
+    </p>
+    <h3 class="mt-1 line-clamp-2 font-semibold leading-snug">
+      <a href="{{ aviso.get_absolute_url }}" class="after:absolute after:inset-0">{{ aviso.titulo }}</a>
+    </h3>
+    {% if aviso.fecha_evento %}
+      <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-carmin-600">{% icono "calendar" "h-4 w-4" %} {{ aviso.fecha_evento|date:"D j M, g:i a" }}</p>
+    {% endif %}
+    <p class="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-stone-500">
+      <span class="inline-flex min-w-0 items-center gap-1">{% icono "pin" "h-3.5 w-3.5 shrink-0" %}<span class="truncate">{{ aviso.ciudad.nombre }}</span></span>
+      <span class="shrink-0">{{ aviso.creado|hace }}</span>
+    </p>
+  </div>
+</article>

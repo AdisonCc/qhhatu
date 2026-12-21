@@ -1,0 +1,167 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Count, F, Q, Sum
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps.core.models import Ciudad
+
+from . import categorias
+from .fotos import optimizar
+from .forms import AvisoForm
+from .models import Aviso, FotoAviso
+
+AVISOS_POR_PAGINA = 12
+
+
+def listado(request, categoria=None):
+    """Avisos públicos, con filtro por categoría, ciudad y palabra."""
+    if categoria and categoria not in categorias.CATEGORIAS:
+        raise Http404("Categoría no encontrada")
+
+    avisos = (
+        Aviso.objects.publicos().de_categoria(categoria)
+        .select_related("ciudad").prefetch_related("fotos")
+    )
+
+    ciudades = Ciudad.objects.filter(activa=True)
+    ciudad = ciudades.filter(slug=request.GET.get("ciudad", "")).first()
+    if ciudad:
+        avisos = avisos.filter(ciudad=ciudad)
+
+    q = " ".join(request.GET.get("q", "").split())[:80]
+    if q:
+        avisos = avisos.filter(Q(titulo__icontains=q) | Q(descripcion__icontains=q))
+
+    pagina = Paginator(avisos, AVISOS_POR_PAGINA).get_page(request.GET.get("pagina"))
+    filtros = request.GET.copy()
+    filtros.pop("pagina", None)
+
+    return render(request, "avisos/listado.html", {
+        "categoria": {"slug": categoria, **categorias.CATEGORIAS[categoria]} if categoria else None,
+        "categorias": categorias.lista(),
+        "pagina": pagina,
+        "ciudades": ciudades,
+        "ciudad": ciudad,
+        "q": q,
+        "filtros": filtros.urlencode(),
+    })
+
+
+def detalle(request, pk, slug):
+    aviso = get_object_or_404(
+        Aviso.objects.select_related("ciudad", "usuario").prefetch_related("fotos"), pk=pk
+    )
+    es_dueno = request.user.is_authenticated and aviso.usuario_id == request.user.pk
+    puede_ver = aviso.es_publico or es_dueno or request.user.is_staff
+    eliminado = aviso.estado == Aviso.Estado.RETIRADO
+    if not puede_ver or (eliminado and not request.user.is_staff):
+        raise Http404("Este aviso ya no está disponible")
+    if slug != aviso.slug:
+        return redirect(aviso, permanent=True)
+
+    if not es_dueno:
+        Aviso.objects.filter(pk=aviso.pk).update(vistas=F("vistas") + 1)
+
+    similares = (
+        Aviso.objects.publicos().filter(categoria=aviso.categoria, ciudad=aviso.ciudad)
+        .exclude(pk=aviso.pk).select_related("ciudad").prefetch_related("fotos")[:4]
+    )
+    return render(request, "avisos/detalle.html", {
+        "aviso": aviso, "es_dueno": es_dueno, "similares": similares,
+    })
+
+
+@login_required
+def publicar(request):
+    categoria = request.GET.get("categoria")
+    if categoria not in categorias.CATEGORIAS:
+        return render(request, "avisos/elegir_categoria.html", {"categorias": categorias.lista()})
+    return _formulario(request, Aviso(categoria=categoria, usuario=request.user))
+
+
+@login_required
+def editar(request, pk):
+    aviso = get_object_or_404(Aviso, pk=pk, usuario=request.user, estado__in=["activo", "pausado"])
+    return _formulario(request, aviso)
+
+
+def _formulario(request, aviso):
+    nuevo = aviso.pk is None
+    form = AvisoForm(
+        request.POST or None, request.FILES or None,
+        instance=aviso, categoria=aviso.categoria, usuario=request.user,
+    )
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            aviso = form.save(commit=False)
+            if nuevo or "fecha_evento" in form.changed_data:
+                aviso.vence_el = aviso.calcular_vencimiento()
+            aviso.save()
+            for foto in form.cleaned_data.get("quitar_fotos") or []:
+                foto.delete()
+            siguiente = aviso.fotos.count()
+            for i, archivo in enumerate(form.cleaned_data["fotos"]):
+                FotoAviso.objects.create(aviso=aviso, imagen=optimizar(archivo), orden=siguiente + i)
+        messages.success(request, "¡Tu aviso ya está publicado!" if nuevo else "Guardamos los cambios de tu aviso.")
+        return redirect(aviso)
+
+    return render(request, "avisos/formulario.html", {
+        "form": form, "aviso": aviso, "nuevo": nuevo,
+        "categoria": {"slug": aviso.categoria, **aviso.info_categoria},
+    })
+
+
+@login_required
+def mis_avisos(request):
+    avisos = (
+        Aviso.objects.filter(usuario=request.user).exclude(estado=Aviso.Estado.RETIRADO)
+        .select_related("ciudad").prefetch_related("fotos")
+    )
+    resumen = avisos.aggregate(
+        total=Count("pk"),
+        publicados=Count("pk", filter=Q(estado="activo")),
+        vistas=Sum("vistas"),
+    )
+    return render(request, "avisos/mis_avisos.html", {"avisos": avisos, "resumen": resumen})
+
+
+ACCIONES = {
+    "pausar": "Pausaste tu aviso. Ya no aparece en las búsquedas.",
+    "reactivar": "Tu aviso vuelve a estar publicado.",
+    "renovar": "Renovaste tu aviso por 30 días más.",
+    "eliminar": "Eliminaste tu aviso.",
+}
+
+
+@login_required
+@require_POST
+def cambiar_estado(request, pk, accion):
+    if accion not in ACCIONES:
+        raise Http404
+    aviso = get_object_or_404(Aviso, pk=pk, usuario=request.user, estado__in=["activo", "pausado"])
+
+    if accion in ("reactivar", "renovar") and aviso.categoria == categorias.EVENTOS \
+            and aviso.fecha_evento and aviso.fecha_evento.date() < timezone.localdate():
+        messages.error(request, "La fecha de este evento ya pasó. Edítalo y pon la nueva fecha.")
+        return redirect("avisos:mis_avisos")
+
+    if accion == "pausar":
+        aviso.estado = Aviso.Estado.PAUSADO
+    elif accion == "reactivar":
+        if aviso.esta_vencido:
+            aviso.renovar()
+        aviso.estado = Aviso.Estado.ACTIVO
+    elif accion == "renovar":
+        aviso.renovar()
+    elif accion == "eliminar":
+        # No se borra de la base de datos: queda como respaldo si hubo un reporte (moderación).
+        aviso.estado = Aviso.Estado.RETIRADO
+    aviso.save(update_fields=["estado", "vence_el", "actualizado"])
+
+    messages.success(request, ACCIONES[accion])
+    return redirect("avisos:mis_avisos")
