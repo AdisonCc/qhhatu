@@ -1,5 +1,5 @@
 from datetime import timedelta
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -109,8 +109,11 @@ def detalle(request, pk, slug):
         Aviso.objects.publicos().filter(categoria=aviso.categoria, ciudad=aviso.ciudad)
         .exclude(pk=aviso.pk).select_related("ciudad").prefetch_related("fotos")[:4]
     )
+    enlace = request.build_absolute_uri(aviso.get_absolute_url())
     return render(request, "avisos/detalle.html", {
         "aviso": aviso, "es_dueno": es_dueno, "similares": similares,
+        "enlace": enlace,
+        "compartir_whatsapp": "https://wa.me/?text=" + quote(f"{aviso.titulo} · {aviso.ciudad.nombre}\n{enlace}"),
     })
 
 
@@ -212,10 +215,13 @@ def cambiar_estado(request, pk, accion):
 @require_POST
 def favorito(request, pk):
     """Guarda o quita un aviso de favoritos. Funciona con y sin JavaScript."""
-    aviso = get_object_or_404(Aviso.objects.publicos(), pk=pk)
-    fav, creado = Favorito.objects.get_or_create(usuario=request.user, aviso=aviso)
-    if not creado:
-        fav.delete()
+    aviso = get_object_or_404(Aviso.objects.select_related("usuario"), pk=pk)
+    borrados, _ = Favorito.objects.filter(usuario=request.user, aviso=aviso).delete()
+    creado = not borrados
+    if creado:
+        if not aviso.es_publico:  # quitar siempre se puede; guardar, solo avisos publicados
+            raise Http404("Este aviso ya no está disponible")
+        Favorito.objects.get_or_create(usuario=request.user, aviso=aviso)
 
     if request.headers.get("x-requested-with") == "fetch":
         return JsonResponse({"guardado": creado})
@@ -238,6 +244,16 @@ def mis_favoritos(request):
     return render(request, "avisos/mis_favoritos.html", {
         "avisos": disponibles, "no_disponibles": no_disponibles,
     })
+
+
+@login_required
+@require_POST
+def limpiar_favoritos(request):
+    """Quita de favoritos los avisos que ya no están disponibles (vencidos, pausados o eliminados)."""
+    publicos = Aviso.objects.publicos().values("pk")
+    borrados, _ = Favorito.objects.filter(usuario=request.user).exclude(aviso__in=publicos).delete()
+    messages.success(request, f"Quitamos {borrados} aviso{'s' if borrados != 1 else ''} no disponible{'s' if borrados != 1 else ''}.")
+    return redirect("avisos:mis_favoritos")
 
 
 # --- Reportes -----------------------------------------------------------------

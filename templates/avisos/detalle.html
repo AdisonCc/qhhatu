@@ -3,6 +3,10 @@
 {% block titulo %}{{ aviso.titulo }}{% endblock %}
 {% block descripcion %}{{ aviso.descripcion|truncatechars:155 }}{% endblock %}
 {% block og_titulo %}{{ aviso.titulo }} · {{ aviso.ciudad.nombre }}{% endblock %}
+{% block og_descripcion %}{% if aviso.texto_precio %}{{ aviso.texto_precio }} · {% endif %}{{ aviso.descripcion|truncatechars:150 }}{% endblock %}
+{% block og_tipo %}article{% endblock %}
+{% block og_imagen %}{% with portada=aviso.portada %}{% if portada %}{{ request.scheme }}://{{ request.get_host }}{{ portada.imagen.url }}{% else %}{{ block.super }}{% endif %}{% endwith %}{% endblock %}
+{% block twitter_card %}{% if aviso.portada %}summary_large_image{% else %}summary{% endif %}{% endblock %}
 {% block contenido %}
 <div class="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
 
@@ -82,6 +86,13 @@
             </a>
           {% endif %}
           {% if not es_dueno and aviso.es_publico %}<div class="mt-2">{% include "avisos/_boton_favorito.html" with estilo="detalle" %}</div>{% endif %}
+          {% if aviso.es_publico %}
+            <a href="{{ compartir_whatsapp }}" target="_blank" rel="noopener nofollow"
+               data-compartir data-titulo="{{ aviso.titulo }}" data-enlace="{{ enlace }}"
+               class="mt-2 flex items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50">
+              {% icono "share" "h-4 w-4" %} <span data-compartir-texto>Compartir aviso</span>
+            </a>
+          {% endif %}
           <a href="{{ aviso.mapa_url }}" target="_blank" rel="noopener nofollow"
              class="mt-2 flex items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50">
             {% icono "pin" "h-4 w-4" %} Ver zona en Google Maps {% icono "external" "h-3.5 w-3.5 text-stone-400" %}

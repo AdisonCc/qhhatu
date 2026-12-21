@@ -117,15 +117,9 @@ def eliminar_cuenta(request):
 
     form = EliminarCuentaForm(request.POST or None, usuario=request.user)
     if request.method == "POST" and form.is_valid():
-        from apps.avisos.models import FotoAviso
-
         usuario = request.user
-        for foto in FotoAviso.objects.filter(aviso__usuario=usuario):
-            foto.delete()  # borra también el archivo
-        if usuario.foto:
-            usuario.foto.delete(save=False)
         logout(request)
-        usuario.delete()
+        usuario.delete()  # en cascada: avisos, fotos y favoritos (los archivos se borran solos)
         messages.success(request, "Eliminamos tu cuenta y todos tus datos. ¡Gracias por haber usado QHHATU!")
         return redirect("core:inicio")
     return render(request, "cuentas/eliminar_cuenta.html", {"form": form})

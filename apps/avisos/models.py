@@ -155,13 +155,6 @@ class FotoAviso(models.Model):
     def __str__(self):
         return f"Foto de «{self.aviso}»"
 
-    def delete(self, *args, **kwargs):
-        # Borra también el archivo del disco.
-        almacen, nombre = self.imagen.storage, self.imagen.name
-        super().delete(*args, **kwargs)
-        if nombre:
-            almacen.delete(nombre)
-
 
 class Favorito(models.Model):
     """RF: guardar avisos para verlos después."""

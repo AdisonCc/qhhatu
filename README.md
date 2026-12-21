@@ -90,3 +90,15 @@ python manage.py check --deploy
 ## Moderación
 
 Los superusuarios y las personas del grupo **Moderadores** ven el panel en `/moderacion/`.
+
+## Limpieza automática de fotos
+
+Las fotos de avisos eliminados o vencidos hace más de 90 días se borran con:
+
+```
+python manage.py limpiar_avisos --simular   # solo muestra lo que borraría
+python manage.py limpiar_avisos
+```
+
+En el servidor se programa para que corra una vez al día (lo configuramos en el Paso 10).
+Al borrar avisos o usuarios (desde la web o desde el panel de administración) sus fotos se borran solas.

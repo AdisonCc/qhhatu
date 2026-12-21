@@ -98,7 +98,8 @@ class LanzamientoTests(TestCase):
 
         r = self.client.post(reverse("cuentas:eliminar_cuenta"), {"clave": "incorrecta"})
         self.assertContains(r, "no es correcta")
-        self.client.post(reverse("cuentas:eliminar_cuenta"), {"clave": "ClaveSegura123"})
+        with self.captureOnCommitCallbacks(execute=True):  # el archivo se borra al confirmar el cambio
+            self.client.post(reverse("cuentas:eliminar_cuenta"), {"clave": "ClaveSegura123"})
 
         self.assertFalse(Usuario.objects.filter(email="ana@ejemplo.com").exists())
         self.assertFalse(Aviso.objects.exists())

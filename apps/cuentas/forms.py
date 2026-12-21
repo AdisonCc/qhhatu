@@ -1,7 +1,9 @@
 from django import forms
 from django.conf import settings
+from django.core.files.uploadedfile import UploadedFile
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
+from apps.avisos.fotos import optimizar
 from apps.core.antibots import AntiBotsMixin
 
 from .models import Usuario
@@ -82,10 +84,16 @@ class PerfilForm(EstiloTailwindMixin, forms.ModelForm):
     class Meta:
         model = Usuario
         fields = ("nombre_completo", "telefono", "ciudad", "foto")
-        widgets = {"foto": forms.ClearableFileInput(attrs={"accept": "image/*"})}
+        widgets = {"foto": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"})}
 
     def clean_foto(self):
-        return validar_imagen(self.cleaned_data.get("foto"))
+        foto = self.cleaned_data.get("foto")
+        if isinstance(foto, UploadedFile):  # una foto nueva (no la que ya estaba guardada)
+            if foto.size > settings.TAMANO_MAXIMO_FOTO_AVISO:
+                raise forms.ValidationError("La imagen no debe pesar más de 8 MB.")
+            # Igual que en los avisos: se achica, se pasa a WebP y se le quita el GPS (la foto es pública).
+            return optimizar(foto, lado=512)
+        return foto
 
 
 class EliminarCuentaForm(EstiloTailwindMixin, forms.Form):

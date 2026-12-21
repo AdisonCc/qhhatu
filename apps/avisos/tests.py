@@ -179,8 +179,9 @@ class AvisosTests(TestCase):
         aviso = Aviso.objects.get()
         foto = aviso.fotos.get()
         ruta = foto.imagen.path
-        self.client.post(reverse("avisos:editar", args=[aviso.pk]),
-                         self.datos_form(titulo="Laptop Lenovo rebajada de precio", quitar_fotos=[foto.pk]))
+        with self.captureOnCommitCallbacks(execute=True):  # el archivo se borra al confirmar el cambio
+            self.client.post(reverse("avisos:editar", args=[aviso.pk]),
+                             self.datos_form(titulo="Laptop Lenovo rebajada de precio", quitar_fotos=[foto.pk]))
         aviso.refresh_from_db()
         self.assertEqual(aviso.titulo, "Laptop Lenovo rebajada de precio")
         self.assertEqual(aviso.fotos.count(), 0)
@@ -447,3 +448,113 @@ class ModeracionTests(TestCase):
         self.client.post(reverse("moderacion:revisar", args=[self.aviso.pk]), {"accion": "bloquear", "motivo": "x"})
         self.autor.refresh_from_db()
         self.assertTrue(self.autor.is_active)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TEMPORAL)
+class ArchivosYCompartirTests(TestCase):
+    """Revisión antes de publicar: fotos de perfil, archivos huérfanos, limpieza, favoritos y compartir."""
+
+    def setUp(self):
+        self.abancay = Ciudad.objects.get(slug="abancay")
+        self.ana = Usuario.objects.create_user(
+            email="ana@ejemplo.com", password="ClaveSegura123", nombre_completo="Ana Quispe",
+            telefono="987654321", ciudad=self.abancay,
+        )
+
+    def crear_con_foto(self, **extra):
+        from .models import FotoAviso
+        datos = dict(usuario=self.ana, categoria="marketplace", tipo="usado", titulo="Bicicleta montañera aro 26",
+                     descripcion="Bicicleta en buen estado, con frenos nuevos.", precio=450,
+                     ciudad=self.abancay, whatsapp="987654321")
+        datos.update(extra)
+        aviso = Aviso.objects.create(**datos)
+        foto = FotoAviso.objects.create(aviso=aviso, imagen=SimpleUploadedFile("f.webp", b"x"))
+        return aviso, foto
+
+    def existe(self, campo):
+        return campo.storage.exists(campo.name)
+
+    def test_foto_de_perfil_sin_gps_achicada_y_la_anterior_se_borra(self):
+        self.client.force_login(self.ana)
+        datos = {"nombre_completo": "Ana Quispe", "telefono": "987654321", "ciudad": self.abancay.pk}
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("cuentas:perfil"), {**datos, "foto": foto_de_prueba()})
+        self.ana.refresh_from_db()
+        primera = self.ana.foto.name
+        self.assertTrue(primera.endswith(".webp"))
+        with Image.open(self.ana.foto.path) as imagen:
+            self.assertLessEqual(max(imagen.size), 512)
+            self.assertNotIn(0x8825, imagen.getexif())  # sin GPS
+        # Al cambiar la foto, la anterior desaparece del disco.
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("cuentas:perfil"), {**datos, "foto": foto_de_prueba("otra.jpg")})
+        self.ana.refresh_from_db()
+        self.assertNotEqual(self.ana.foto.name, primera)
+        self.assertFalse(self.ana.foto.storage.exists(primera))
+
+    def test_borrar_aviso_o_usuario_borra_los_archivos(self):
+        aviso, foto = self.crear_con_foto()
+        self.assertTrue(self.existe(foto.imagen))
+        with self.captureOnCommitCallbacks(execute=True):
+            aviso.delete()  # como desde el panel de administración (en cascada)
+        self.assertFalse(self.existe(foto.imagen))
+
+        _, foto2 = self.crear_con_foto()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.ana.delete()
+        self.assertFalse(self.existe(foto2.imagen))
+
+    def test_limpiar_avisos(self):
+        from django.core.management import call_command
+        hace_mucho = timezone.now() - timedelta(days=120)
+        eliminado, f1 = self.crear_con_foto(estado=Aviso.Estado.RETIRADO)
+        moderado, f2 = self.crear_con_foto(estado=Aviso.Estado.RETIRADO, motivo_retiro="Estafa")
+        vencido, f3 = self.crear_con_foto(vence_el=timezone.localdate() - timedelta(days=100))
+        reciente, f4 = self.crear_con_foto(estado=Aviso.Estado.RETIRADO)
+        activo, f5 = self.crear_con_foto()
+        Aviso.objects.filter(pk__in=[eliminado.pk, moderado.pk]).update(actualizado=hace_mucho)
+
+        call_command("limpiar_avisos", "--simular", stdout=__import__("io").StringIO())
+        self.assertEqual(Aviso.objects.count(), 5)  # simular no borra nada
+
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("limpiar_avisos", stdout=__import__("io").StringIO())
+        self.assertFalse(Aviso.objects.filter(pk=eliminado.pk).exists())   # lo borró su autor: se va
+        self.assertTrue(Aviso.objects.filter(pk=moderado.pk).exists())     # moderado: queda el registro…
+        self.assertFalse(moderado.fotos.exists())                          # …pero sin fotos
+        self.assertFalse(vencido.fotos.exists())
+        for foto in (f1, f2, f3):
+            self.assertFalse(self.existe(foto.imagen))
+        for foto in (f4, f5):  # recientes o activos: no se tocan
+            self.assertTrue(self.existe(foto.imagen))
+
+    def test_quitar_favorito_de_aviso_no_disponible(self):
+        from .models import Favorito
+        aviso, _ = self.crear_con_foto()
+        otro, _ = self.crear_con_foto()
+        self.client.force_login(self.ana)
+        Favorito.objects.create(usuario=self.ana, aviso=aviso)
+        Favorito.objects.create(usuario=self.ana, aviso=otro)
+        Aviso.objects.filter(pk__in=[aviso.pk, otro.pk]).update(estado=Aviso.Estado.PAUSADO)
+        # Quitar uno con el corazón sí se puede…
+        self.client.post(reverse("avisos:favorito", args=[aviso.pk]))
+        self.assertFalse(Favorito.objects.filter(aviso=aviso).exists())
+        # …pero volver a guardarlo no, porque no está publicado.
+        self.assertEqual(self.client.post(reverse("avisos:favorito", args=[aviso.pk])).status_code, 404)
+        # Y el botón "Quitar de la lista" quita todos los no disponibles.
+        self.assertContains(self.client.get(reverse("avisos:mis_favoritos")), "Quitar de la lista")
+        self.client.post(reverse("avisos:limpiar_favoritos"))
+        self.assertFalse(Favorito.objects.filter(usuario=self.ana).exists())
+
+    def test_vista_previa_con_foto_y_boton_compartir(self):
+        aviso, foto = self.crear_con_foto()
+        r = self.client.get(aviso.get_absolute_url())
+        self.assertContains(r, f'<meta property="og:image" content="http://testserver{foto.imagen.url}">', html=False)
+        self.assertContains(r, "summary_large_image")
+        self.assertContains(r, "data-compartir")
+        self.assertContains(r, "https://wa.me/?text=")
+
+    def test_sin_fuentes_de_google(self):
+        r = self.client.get("/")
+        self.assertNotContains(r, "fonts.googleapis.com")
+        self.assertContains(r, "plus-jakarta-sans-latin-wght-normal.woff2")
