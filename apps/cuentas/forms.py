@@ -1,9 +1,8 @@
 from django import forms
 from django.conf import settings
-from django.core.files.uploadedfile import UploadedFile
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from apps.avisos.fotos import optimizar
+from apps.avisos.fotos import foto_perfil
 from apps.core.antibots import AntiBotsMixin
 
 from .models import Usuario
@@ -83,17 +82,24 @@ class PerfilForm(EstiloTailwindMixin, forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = ("nombre_completo", "telefono", "ciudad", "foto")
-        widgets = {"foto": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"})}
+        fields = ("nombre_completo", "telefono", "ciudad")  # la foto se cambia con su propio editor
+
+
+class FotoPerfilForm(forms.Form):
+    """Foto de perfil nueva. Se recorta cuadrada, se pasa a WebP y se le quita el GPS (es pública)."""
+
+    foto = forms.ImageField(
+        error_messages={
+            "required": "Elige una foto.",
+            "invalid_image": "Ese archivo no es una imagen válida. Usa una foto JPG, PNG o WebP.",
+        },
+    )
 
     def clean_foto(self):
-        foto = self.cleaned_data.get("foto")
-        if isinstance(foto, UploadedFile):  # una foto nueva (no la que ya estaba guardada)
-            if foto.size > settings.TAMANO_MAXIMO_FOTO_AVISO:
-                raise forms.ValidationError("La imagen no debe pesar más de 8 MB.")
-            # Igual que en los avisos: se achica, se pasa a WebP y se le quita el GPS (la foto es pública).
-            return optimizar(foto, lado=512)
-        return foto
+        foto = self.cleaned_data["foto"]
+        if foto.size > settings.TAMANO_MAXIMO_FOTO_AVISO:
+            raise forms.ValidationError("La foto no debe pesar más de 8 MB.")
+        return foto_perfil(foto)
 
 
 class EliminarCuentaForm(EstiloTailwindMixin, forms.Form):

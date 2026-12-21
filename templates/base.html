@@ -55,6 +55,47 @@
       }
     });
 
+    // La cabecera gana una sombra suave al bajar: indica que el contenido pasa por debajo.
+    (() => {
+      const cabecera = document.querySelector("[data-cabecera]");
+      if (!cabecera) return;
+      const revisar = () => cabecera.toggleAttribute("data-desplazado", scrollY > 8);
+      addEventListener("scroll", revisar, { passive: true });
+      revisar();
+    })();
+
+    // Si un formulario volvió con errores, lleva a la persona al primero y deja el cursor ahí.
+    (() => {
+      const error = document.querySelector("main [data-error]");
+      if (!error) return;
+      const campo = error.parentElement.querySelector("input:not([type=hidden]), select, textarea");
+      const caja = error.getBoundingClientRect();
+      if (caja.bottom > innerHeight - 24)  // solo si el error no se ve; así el aviso de arriba sigue visible
+        error.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      campo?.focus({ preventScroll: true });
+    })();
+
+    // Fondos de los listados: cambian cada 5 segundos con un fundido suave.
+    // No avanza si la persona prefiere menos movimiento o si la pestaña no está a la vista.
+    document.querySelectorAll("[data-carrusel]").forEach((carrusel) => {
+      const fotos = [...carrusel.querySelectorAll("img")];
+      const lugar = document.querySelector("[data-carrusel-lugar]");
+      if (fotos.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const cargar = (foto) => { if (foto.dataset.src) { foto.src = foto.dataset.src; delete foto.dataset.src; } };
+      let actual = 0;
+      cargar(fotos[1]);
+      setInterval(() => {
+        if (document.hidden) return;
+        const siguiente = (actual + 1) % fotos.length;
+        cargar(fotos[siguiente]);
+        cargar(fotos[(siguiente + 1) % fotos.length]);  // la próxima ya queda lista
+        fotos[siguiente].classList.remove("opacity-0");
+        fotos[actual].classList.add("opacity-0");
+        if (lugar) lugar.textContent = fotos[siguiente].dataset.lugar;
+        actual = siguiente;
+      }, 5000);
+    });
+
     // Favoritos sin recargar la página (si no hay JavaScript, el formulario funciona igual).
     document.addEventListener("submit", async (e) => {
       const form = e.target.closest("[data-favorito]");
@@ -70,6 +111,13 @@
         boton.setAttribute("aria-label", guardado ? "Quitar de favoritos" : "Guardar en favoritos");
         const texto = boton.querySelector("[data-texto]");
         if (texto) texto.textContent = guardado ? "Guardado en favoritos" : "Guardar en favoritos";
+        // Un pequeño "latido" confirma que se guardó (solo al guardar, no al quitar).
+        if (guardado && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          boton.querySelector("svg")?.animate(
+            [{ transform: "scale(1)" }, { transform: "scale(1.28)" }, { transform: "scale(1)" }],
+            { duration: 360, easing: "cubic-bezier(.23, 1, .32, 1)" }
+          );
+        }
       } catch { form.submit(); }
       finally { boton.disabled = false; }
     });

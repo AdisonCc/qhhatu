@@ -43,4 +43,148 @@
   body { @apply bg-stone-50 text-tinta antialiased; font-feature-settings: "ss01"; }
   h1, h2, h3 { @apply tracking-tight; text-wrap: balance; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-marca-500; }
+  ::selection { background: var(--color-marca-200); color: var(--color-marca-950); }
+  html { accent-color: var(--color-marca-600); }
+}
+
+/* ---------- Tutorial animado de la portada (templates/core/_tutorial.html) ----------
+   Un ciclo de 16 s con 4 escenas de 4 s. Cada escena define --d (su retraso) y todo lo
+   que está dentro usa la misma línea de tiempo, así quedan sincronizados. */
+.tutorial { --ciclo: 16s; }
+.tutorial .escena,
+.tutorial .escribir,
+.tutorial .aparecer,
+.tutorial .toque,
+.tutorial .pulsar,
+.tutorial .exito,
+.tutorial .paso,
+.tutorial .barra {
+  animation-duration: var(--ciclo);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+  animation-delay: calc(var(--d, 0s) + var(--e, 0s));
+}
+.tutorial .escena   { animation-name: tutorial-escena; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+.tutorial .escribir { animation-name: tutorial-escribir; animation-timing-function: steps(15, end); overflow: hidden; white-space: nowrap; }
+.tutorial .aparecer { animation-name: tutorial-aparecer; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+.tutorial .toque    { animation-name: tutorial-toque; animation-timing-function: ease-out;
+                      width: 2.25rem; height: 2.25rem; margin: -1.125rem 0 0 -1.125rem; border-radius: 9999px;
+                      background: rgb(28 25 23 / .25); box-shadow: 0 0 0 2px rgb(255 255 255 / .8); pointer-events: none; }
+.tutorial .pulsar   { animation-name: tutorial-pulsar; }
+.tutorial .exito    { animation-name: tutorial-exito; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+.tutorial .paso     { animation-name: tutorial-paso; animation-timing-function: step-end; }
+.tutorial .barra    { animation-name: tutorial-barra; animation-timing-function: linear; }
+.tutorial .cursor   { animation: tutorial-cursor 1s step-end infinite; }
+.tutorial.pausado *,
+.tutorial.pausado { animation-play-state: paused !important; }
+
+@keyframes tutorial-escena {
+  0%        { opacity: 0; transform: translateY(10px); }
+  2.5%, 22% { opacity: 1; transform: none; }
+  25%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes tutorial-escribir { 0%, 4% { width: 0; } 12%, 100% { width: 15ch; } }
+@keyframes tutorial-aparecer {
+  0%, 2%    { opacity: 0; transform: translateY(12px); }
+  6%, 100%  { opacity: 1; transform: none; }
+}
+@keyframes tutorial-toque {
+  0%, 15.5% { opacity: 0; transform: scale(.5); }
+  16.5%     { opacity: 1; transform: scale(.7); }
+  19.5%     { opacity: 0; transform: scale(1.5); }
+  100%      { opacity: 0; transform: scale(1.5); }
+}
+@keyframes tutorial-pulsar { 0%, 16% { transform: none; } 17% { transform: scale(.96); } 18.5%, 100% { transform: none; } }
+@keyframes tutorial-exito {
+  0%, 18%   { opacity: 0; transform: translateY(8px) scale(.97); }
+  20%, 100% { opacity: 1; transform: none; }
+}
+@keyframes tutorial-paso {
+  0%        { background: transparent; color: inherit; }
+  0.1%      { background: var(--color-marca-600); color: white; }
+  25%, 100% { background: transparent; color: inherit; }
+}
+@keyframes tutorial-barra { 0% { width: 0; } 25% { width: 100%; } 25.01%, 100% { width: 0; } }
+@keyframes tutorial-cursor { 50% { opacity: 0; } }
+
+/* Quien prefiere menos movimiento ve una sola escena quieta (la del aviso). */
+@media (prefers-reduced-motion: reduce) {
+  .tutorial *, .tutorial { animation: none !important; }
+  .tutorial .escena { opacity: 0; }
+  .tutorial .escena-fija { opacity: 1; }
+  .tutorial .toque, .tutorial .exito, .tutorial figcaption { display: none; }
+}
+
+/* ---------- Movimiento e interacción (guía: Emil Kowalski e Impeccable) ----------
+   Reglas: respuesta inmediata al presionar, curvas que frenan suave (ease-out fuerte),
+   nada dura más de ~300 ms salvo entradas puntuales, y todo respeta "reducir movimiento". */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* Presionar: todo botón se "hunde" un poco, para sentir que la página respondió. */
+@layer components {
+  button, .pulsable, .chip {
+    transition-property: transform, background-color, color, box-shadow, border-color, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+  button:not(:disabled):active, .pulsable:active, .chip:active { transform: scale(0.97); }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* Las tarjetas de una lista llegan en cascada, rápido (máx. ~0,3 s) y solo al cargar. */
+.lista-entrada > * { animation: entrar-tarjeta 420ms var(--ease-out) backwards; }
+.lista-entrada > :nth-child(2) { animation-delay: 40ms; }
+.lista-entrada > :nth-child(3) { animation-delay: 75ms; }
+.lista-entrada > :nth-child(4) { animation-delay: 105ms; }
+.lista-entrada > :nth-child(5) { animation-delay: 130ms; }
+.lista-entrada > :nth-child(6) { animation-delay: 150ms; }
+.lista-entrada > :nth-child(n+7) { animation-delay: 165ms; }
+@keyframes entrar-tarjeta { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+
+/* Menú del celular: se abre desde el botón (arriba a la derecha), no desde el centro. */
+details[open] > .menu-panel { animation: abrir-menu 200ms var(--ease-out); transform-origin: top right; }
+@keyframes abrir-menu { from { opacity: 0; transform: translateY(-4px) scale(0.96); } }
+
+/* Mensajes ("Guardado", "Aviso publicado"…): aparecen bajando apenas. */
+.mensaje { animation: entrar-mensaje 320ms var(--ease-out) backwards; }
+@keyframes entrar-mensaje { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Cabecera: sombra suave cuando el contenido pasa por debajo. */
+.cabecera { transition: box-shadow 200ms ease, background-color 200ms ease; }
+.cabecera[data-desplazado] { background-color: rgb(255 255 255 / 0.92); box-shadow: 0 1px 0 rgb(20 33 44 / 0.04), 0 10px 30px -18px rgb(20 33 44 / 0.35); }
+
+/* Fondos del listado: además del fundido, un acercamiento muy lento le da vida a la foto visible. */
+/* La foto oculta espera un poco ampliada; al aparecer se aleja despacio. La que se va conserva su
+   tamaño mientras se desvanece (sin saltos) y recién al quedar invisible vuelve a ampliarse. */
+[data-carrusel] img { transform: scale(1.06); transition: opacity 1000ms ease-in-out, transform 0s linear 1000ms; }
+[data-carrusel] img:not(.opacity-0) { transform: scale(1); transition: opacity 1000ms ease-in-out, transform 7s linear; }
+@starting-style { [data-carrusel] img:not(.opacity-0) { transform: scale(1.06); } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Menos movimiento: se quitan desplazamientos y zooms, pero se conservan los fundidos que informan. */
+  .lista-entrada > *, details[open] > .menu-panel, .mensaje { animation: solo-aparecer 200ms ease backwards; }
+  @keyframes solo-aparecer { from { opacity: 0; } }
+  [data-carrusel] img, [data-carrusel] img:not(.opacity-0) { transform: none; transition: opacity 1000ms ease-in-out; }
+  button:not(:disabled):active, .pulsable:active, .chip:active { transform: none; }
+}
+
+/* ---------- Editor de foto de perfil ---------- */
+/* Fuera del círculo se oscurece, como en Facebook: se ve exactamente qué parte quedará. */
+.recorte-mascara { border-radius: 9999px; box-shadow: 0 0 0 9999px rgb(12 10 9 / 0.62); outline: 2px solid rgb(255 255 255 / 0.85); outline-offset: -2px; }
+.recorte { cursor: grab; }
+.recorte.arrastrando { cursor: grabbing; }
+.recorte:focus-visible { outline: 3px solid var(--color-marca-400); outline-offset: 3px; }
+input[type="range"] { accent-color: var(--color-marca-600); }
+
+/* Diálogos: aparecen con una escala sutil desde el centro (son modales, no salen de un botón). */
+dialog.dialogo[open] { animation: abrir-dialogo 240ms var(--ease-out); }
+dialog.dialogo[open]::backdrop { animation: aparecer-fondo 240ms ease; }
+@keyframes abrir-dialogo { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes aparecer-fondo { from { opacity: 0; } }
+dialog.dialogo { margin: auto; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.dialogo[open] { animation: solo-aparecer 200ms ease; }
 }

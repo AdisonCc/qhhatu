@@ -7,7 +7,15 @@ from django.db.models import Count
 from apps.avisos import categorias
 from apps.avisos.models import Aviso
 
+from .imagenes import video_tutorial
 from .models import Ciudad
+
+TUTORIAL_PASOS = ["Busca", "Elige", "Escribe", "Publica"]
+TUTORIAL_AVISOS = [
+    ("Cuarto amoblado cerca a la plaza", "S/ 350", "hace 2 horas"),
+    ("Minidepartamento con baño propio", "S/ 600", "hace 5 horas"),
+    ("Cuarto para estudiante, zona UNAMBA", "S/ 280", "ayer"),
+]
 
 def inicio(request):
     """RF01: portada pública, sin exigir sesión."""
@@ -19,6 +27,9 @@ def inicio(request):
         "recientes": publicos.select_related("ciudad").prefetch_related("fotos")[:8],
         "ciudades": Ciudad.objects.filter(activa=True),
         "ciudades_proximas": Ciudad.objects.filter(activa=False).count(),
+        "video": video_tutorial(),
+        "tutorial_pasos": TUTORIAL_PASOS,
+        "tutorial_avisos": TUTORIAL_AVISOS,
     })
 
 

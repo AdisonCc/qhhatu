@@ -90,4 +90,4 @@ TODOS_LOS_TIPOS = [t for datos in CATEGORIAS.values() for t in datos["tipos"]]
 
 def lista():
     """Las categorías como lista, para recorrerlas en las plantillas."""
-    return [{"slug": slug, **datos} for slug, datos in CATEGORIAS.items()]
+    return [{"slug": slug, **info} for slug, info in CATEGORIAS.items()]

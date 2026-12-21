@@ -3,13 +3,15 @@ from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm, SetPasswordForm
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.core.antibots import AntiBotsMixin
 
-from .forms import EliminarCuentaForm, EstiloTailwindMixin, LoginForm, PerfilForm, RegistroForm
+from .forms import EliminarCuentaForm, EstiloTailwindMixin, FotoPerfilForm, LoginForm, PerfilForm, RegistroForm
 
 
 def registro(request):
@@ -57,6 +59,41 @@ def perfil(request):
             return redirect("cuentas:perfil")
         messages.error(request, "No se guardaron los cambios. Revisa los campos marcados.")  # RNF07
     return render(request, "cuentas/perfil.html", {"form": form})
+
+
+def _es_fetch(request):
+    return request.headers.get("X-Requested-With") == "fetch"
+
+
+@login_required
+@require_POST
+def cambiar_foto(request):
+    """Guarda la foto que la persona encuadró en el editor (o la recorta al centro si no hay JavaScript)."""
+    form = FotoPerfilForm(request.POST, request.FILES)
+    if not form.is_valid():
+        error = form.errors["foto"][0]
+        if _es_fetch(request):
+            return JsonResponse({"error": error}, status=400)
+        messages.error(request, error)
+        return redirect("cuentas:perfil")
+    usuario = request.user
+    usuario.foto = form.cleaned_data["foto"]
+    usuario.save(update_fields=["foto"])  # la foto anterior se borra sola (apps/core/archivos.py)
+    messages.success(request, "Tu foto de perfil se actualizó.")
+    if _es_fetch(request):
+        return JsonResponse({"url": usuario.foto.url})
+    return redirect("cuentas:perfil")
+
+
+@login_required
+@require_POST
+def quitar_foto(request):
+    usuario = request.user
+    if usuario.foto:
+        usuario.foto = ""
+        usuario.save(update_fields=["foto"])  # el archivo se borra solo
+        messages.success(request, "Eliminaste tu foto de perfil.")
+    return redirect("cuentas:perfil")
 
 
 # --- Contraseñas (formularios de Django con el estilo de QHHATU) -------------

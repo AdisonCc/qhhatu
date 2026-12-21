@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from apps.core.imagenes import fondos_al_azar
 from apps.core.models import Ciudad
 
 from . import categorias
@@ -66,6 +67,7 @@ def listado(request, categoria=None):
 
     return render(request, "avisos/listado.html", {
         "categoria": {"slug": categoria, **categorias.CATEGORIAS[categoria]} if categoria else None,
+        "fondos": fondos_al_azar(),
         "categorias": categorias.lista(),
         "pagina": pagina,
         "ciudades": ciudades,
@@ -151,6 +153,10 @@ def _formulario(request, aviso):
                 FotoAviso.objects.create(aviso=aviso, imagen=optimizar(archivo), orden=siguiente + i)
         messages.success(request, "¡Tu aviso ya está publicado!" if nuevo else "Guardamos los cambios de tu aviso.")
         return redirect(aviso)
+    if request.method == "POST":
+        aviso_fotos = " Vuelve a elegir tus fotos: el navegador no las conserva al recargar." if request.FILES else ""
+        messages.error(request, ("Todavía no se publicó: revisa los campos marcados en rojo." if nuevo
+                                 else "No se guardaron los cambios: revisa los campos marcados en rojo.") + aviso_fotos)
 
     return render(request, "avisos/formulario.html", {
         "form": form, "aviso": aviso, "nuevo": nuevo,

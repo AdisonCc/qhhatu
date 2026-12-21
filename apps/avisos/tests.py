@@ -119,6 +119,22 @@ class AvisosTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertIn(reverse("cuentas:login"), r["Location"])
 
+    def test_formulario_propone_ciudad_y_whatsapp_del_perfil(self):
+        self.client.force_login(self.ana)
+        r = self.client.get(reverse("avisos:publicar") + "?categoria=marketplace")
+        self.assertEqual(r.context["form"]["whatsapp"].value(), "987654321")
+        self.assertEqual(r.context["form"]["ciudad"].value(), self.abancay.pk)
+
+    def test_publicar_con_errores_avisa_arriba_y_pide_las_fotos_de_nuevo(self):
+        self.client.force_login(self.ana)
+        datos = self.datos_form(titulo="Corto", fotos=[foto_de_prueba("a.jpg")])
+        r = self.client.post(reverse("avisos:publicar") + "?categoria=marketplace", datos)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Todavía no se publicó")
+        self.assertContains(r, "Vuelve a elegir tus fotos")
+        self.assertContains(r, "data-error")
+        self.assertFalse(Aviso.objects.exists())
+
     def test_publicar_con_fotos(self):
         self.client.force_login(self.ana)
         datos = self.datos_form(fotos=[foto_de_prueba("a.jpg"), foto_de_prueba("b.jpg")])
@@ -474,23 +490,50 @@ class ArchivosYCompartirTests(TestCase):
     def existe(self, campo):
         return campo.storage.exists(campo.name)
 
-    def test_foto_de_perfil_sin_gps_achicada_y_la_anterior_se_borra(self):
+    def test_foto_de_perfil_cuadrada_sin_gps_y_la_anterior_se_borra(self):
         self.client.force_login(self.ana)
-        datos = {"nombre_completo": "Ana Quispe", "telefono": "987654321", "ciudad": self.abancay.pk}
+        url = reverse("cuentas:cambiar_foto")
         with self.captureOnCommitCallbacks(execute=True):
-            self.client.post(reverse("cuentas:perfil"), {**datos, "foto": foto_de_prueba()})
+            r = self.client.post(url, {"foto": foto_de_prueba()}, headers={"X-Requested-With": "fetch"})
+        self.assertEqual(r.status_code, 200)
         self.ana.refresh_from_db()
+        self.assertEqual(r.json()["url"], self.ana.foto.url)
         primera = self.ana.foto.name
         self.assertTrue(primera.endswith(".webp"))
         with Image.open(self.ana.foto.path) as imagen:
-            self.assertLessEqual(max(imagen.size), 512)
+            self.assertEqual(imagen.size, (512, 512))  # foto de 2400x1800: se recorta cuadrada
             self.assertNotIn(0x8825, imagen.getexif())  # sin GPS
-        # Al cambiar la foto, la anterior desaparece del disco.
+        # Cambiar la foto (sin JavaScript, formulario normal): la anterior desaparece del disco.
         with self.captureOnCommitCallbacks(execute=True):
-            self.client.post(reverse("cuentas:perfil"), {**datos, "foto": foto_de_prueba("otra.jpg")})
+            r = self.client.post(url, {"foto": foto_de_prueba("otra.jpg")})
+        self.assertRedirects(r, reverse("cuentas:perfil"))
         self.ana.refresh_from_db()
         self.assertNotEqual(self.ana.foto.name, primera)
         self.assertFalse(self.ana.foto.storage.exists(primera))
+        # Eliminar la foto: se borra el archivo y vuelve la inicial.
+        segunda = self.ana.foto.name
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("cuentas:quitar_foto"))
+        self.ana.refresh_from_db()
+        self.assertFalse(self.ana.foto)
+        self.assertFalse(self.ana.foto.storage.exists(segunda))
+        self.assertContains(self.client.get(reverse("cuentas:perfil")), "Agregar foto")
+
+    def test_foto_de_perfil_invalida_y_permisos(self):
+        url = reverse("cuentas:cambiar_foto")
+        self.assertEqual(self.client.post(url).status_code, 302)  # sin sesión: al login
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(url).status_code, 405)    # solo POST
+        falso = SimpleUploadedFile("virus.jpg", b"esto no es una imagen", content_type="image/jpeg")
+        r = self.client.post(url, {"foto": falso}, headers={"X-Requested-With": "fetch"})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("no es una imagen", r.json()["error"])
+        self.ana.refresh_from_db()
+        self.assertFalse(self.ana.foto)
+        # Guardar los datos del perfil no toca la foto.
+        self.client.post(reverse("cuentas:perfil"), {"nombre_completo": "Ana Q.", "telefono": "987654321", "ciudad": self.abancay.pk})
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.nombre_completo, "Ana Q.")
 
     def test_borrar_aviso_o_usuario_borra_los_archivos(self):
         aviso, foto = self.crear_con_foto()

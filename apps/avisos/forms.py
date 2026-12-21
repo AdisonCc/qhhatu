@@ -81,8 +81,12 @@ class AvisoForm(AntiBotsMixin, EstiloTailwindMixin, forms.ModelForm):
             self.fields["quitar_fotos"].queryset = self.instance.fotos.all()
         else:
             del self.fields["quitar_fotos"]
-            self.initial.setdefault("whatsapp", usuario.telefono)
-            self.initial.setdefault("ciudad", usuario.ciudad_id)
+            # Aviso nuevo: se proponen el teléfono y la ciudad del perfil (se pueden cambiar).
+            # Ojo: el aviso vacío ya trae estas claves en blanco, por eso no basta con setdefault.
+            if not self.initial.get("whatsapp"):
+                self.initial["whatsapp"] = usuario.telefono
+            if not self.initial.get("ciudad"):
+                self.initial["ciudad"] = usuario.ciudad_id
 
     def clean_titulo(self):
         titulo = " ".join(self.cleaned_data["titulo"].split())
@@ -176,6 +180,7 @@ class ReporteForm(AntiBotsMixin, forms.ModelForm):
             }),
         }
         labels = {"motivo": "¿Qué problema tiene este aviso?", "detalle": "Más detalles"}
+        error_messages = {"motivo": {"required": "Elige el motivo del reporte."}}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

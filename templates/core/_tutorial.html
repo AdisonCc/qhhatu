@@ -1,0 +1,126 @@
+{% load static iconos %}
+{# Tutorial animado de la portada: un celular que muestra en bucle cómo se usa QHHATU. #}
+{# Solo HTML y CSS (pesa casi nada). Si existe static/video/tutorial.mp4, se muestra ese video en su lugar. #}
+<figure class="tutorial relative mx-auto w-full max-w-[260px]" data-tutorial aria-label="Tutorial: cómo usar QHHATU en cuatro pasos">
+  <div class="relative aspect-[9/18.5] w-full rounded-[2.6rem] bg-stone-900 p-2.5 shadow-2xl shadow-stone-900/30 ring-1 ring-stone-800">
+    <div class="absolute left-1/2 top-3.5 z-20 h-5 w-24 -translate-x-1/2 rounded-full bg-stone-900"></div>
+    <div class="relative h-full w-full overflow-hidden rounded-[2.1rem] bg-stone-50">
+
+      {% if video %}
+        <video src="{% static video %}" autoplay muted loop playsinline class="h-full w-full object-cover" aria-label="Video tutorial de QHHATU"></video>
+      {% else %}
+      {# Barra superior fija #}
+      <div class="flex items-center gap-1.5 border-b border-stone-200 bg-white px-4 pb-2.5 pt-9">
+        <img src="{% static 'img/logo-160.png' %}" alt="" class="h-5 w-5">
+        <span class="text-xs font-extrabold tracking-tight">QHHATU</span>
+        <span class="ml-auto h-5 w-5 rounded-full bg-marca-100"></span>
+      </div>
+
+      <div class="relative h-[calc(100%-3.6rem)]" aria-hidden="true">
+
+        {# 1. Busca #}
+        <div class="escena absolute inset-0 p-4" style="--d:0s">
+          <p class="text-[15px] font-extrabold leading-tight">¿Qué buscas<br>en tu ciudad?</p>
+          <div class="mt-3 flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-2 text-[11px] ring-2 ring-marca-500">
+            {% icono "search" "h-3.5 w-3.5 shrink-0 text-stone-400" %}
+            <span class="escribir inline-block font-medium">cuarto amoblado</span><span class="cursor h-3.5 w-px bg-tinta"></span>
+          </div>
+          <div class="mt-2 inline-flex items-center gap-1 rounded-full bg-marca-50 px-2.5 py-1 text-[10px] font-semibold text-marca-700">{% icono "pin" "h-3 w-3" %} Abancay</div>
+          <div class="mt-4 grid grid-cols-2 gap-2 text-[10px] font-semibold">
+            <div class="aparecer flex items-center gap-1.5 rounded-xl bg-white p-2 ring-1 ring-stone-200" style="--e:.2s">{% icono "briefcase" "h-3.5 w-3.5 text-marca-600" %} Empleos</div>
+            <div class="aparecer flex items-center gap-1.5 rounded-xl bg-tinta p-2 text-white" style="--e:.35s">{% icono "home" "h-3.5 w-3.5" %} Alojamientos</div>
+            <div class="aparecer flex items-center gap-1.5 rounded-xl bg-white p-2 ring-1 ring-stone-200" style="--e:.5s">{% icono "bag" "h-3.5 w-3.5 text-marca-600" %} Marketplace</div>
+            <div class="aparecer flex items-center gap-1.5 rounded-xl bg-white p-2 ring-1 ring-stone-200" style="--e:.65s">{% icono "calendar" "h-3.5 w-3.5 text-marca-600" %} Eventos</div>
+          </div>
+          <div class="pulsar mt-4 rounded-xl bg-marca-600 py-2 text-center text-[11px] font-bold text-white">Buscar</div>
+          <span class="toque absolute bottom-[34%] left-1/2"></span>
+        </div>
+
+        {# 2. Elige #}
+        <div class="escena absolute inset-0 p-4" style="--d:4s">
+          <p class="text-[11px] text-stone-500"><strong class="text-tinta">12 avisos</strong> de cuartos en Abancay</p>
+          <div class="mt-3 space-y-2">
+            {% for titulo, precio, tiempo in tutorial_avisos %}
+            <div class="aparecer flex gap-2.5 rounded-xl bg-white p-2 ring-1 {% if forloop.first %}ring-marca-400{% else %}ring-stone-200{% endif %}" style="--e:{{ forloop.counter0 }}00ms">
+              <img src="{% static 'img/tutorial/alojamientos.webp' %}" alt="" class="h-12 w-14 shrink-0 rounded-lg object-cover {% if not forloop.first %}grayscale-[40%]{% endif %}">
+              <div class="min-w-0">
+                <p class="truncate text-[11px] font-bold">{{ titulo }}</p>
+                <p class="text-[11px] font-extrabold text-marca-700">{{ precio }}</p>
+                <p class="text-[9px] text-stone-400">{{ tiempo }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <span class="toque absolute left-[35%] top-[18%]"></span>
+        </div>
+
+        {# 3. Escribe por WhatsApp #}
+        <div class="escena escena-fija absolute inset-0" style="--d:8s">
+          <img src="{% static 'img/tutorial/alojamientos.webp' %}" alt="" class="h-[38%] w-full object-cover">
+          <div class="p-4">
+            <span class="rounded-full bg-marca-50 px-2 py-0.5 text-[9px] font-semibold text-marca-700">Cuarto</span>
+            <p class="mt-1.5 text-[13px] font-extrabold leading-tight">Cuarto amoblado cerca a la plaza</p>
+            <p class="mt-1 text-[15px] font-extrabold text-marca-700">S/ 350 <span class="text-[10px] font-medium text-stone-500">al mes</span></p>
+            <p class="mt-1 flex items-center gap-1 text-[10px] text-stone-500">{% icono "pin" "h-3 w-3" %} Abancay, Apurímac</p>
+            <div class="pulsar mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#1fa855] py-2.5 text-[11px] font-bold text-white">{% icono "chat" "h-3.5 w-3.5" "2" %} Escribir por WhatsApp</div>
+            <div class="mt-1.5 flex items-center justify-center gap-1.5 rounded-xl py-2 text-[10px] font-semibold text-stone-600 ring-1 ring-stone-200">{% icono "heart" "h-3 w-3" %} Guardar en favoritos</div>
+          </div>
+          <span class="toque absolute left-1/2 top-[73%]"></span>
+          <div class="exito absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-xl bg-tinta px-3 py-2 text-[10px] text-white shadow-lg">
+            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#1fa855]">{% icono "chat" "h-3 w-3" "2" %}</span>
+            «Hola, vi tu aviso en QHHATU…»
+          </div>
+        </div>
+
+        {# 4. Publica #}
+        <div class="escena absolute inset-0 p-4" style="--d:12s">
+          <p class="text-[15px] font-extrabold leading-tight">Publica gratis<br>en 2 minutos</p>
+          <div class="mt-3 grid grid-cols-3 gap-1.5">
+            <img src="{% static 'img/tutorial/marketplace.webp' %}" alt="" class="aparecer aspect-square rounded-lg object-cover" style="--e:.1s">
+            <img src="{% static 'img/tutorial/empleos.webp' %}" alt="" class="aparecer aspect-square rounded-lg object-cover" style="--e:.3s">
+            <span class="flex aspect-square items-center justify-center rounded-lg border-2 border-dashed border-stone-300 text-stone-400">{% icono "camera" "h-4 w-4" %}</span>
+          </div>
+          <div class="mt-3 space-y-1.5 text-[10px]">
+            <p class="rounded-lg bg-white px-2.5 py-2 font-medium ring-1 ring-stone-200">Vendo chompas de alpaca</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <p class="rounded-lg bg-white px-2.5 py-2 font-medium ring-1 ring-stone-200">S/ 80</p>
+              <p class="rounded-lg bg-white px-2.5 py-2 font-medium ring-1 ring-stone-200">Andahuaylas</p>
+            </div>
+          </div>
+          <div class="pulsar mt-3 rounded-xl bg-tinta py-2.5 text-center text-[11px] font-bold text-white">Publicar aviso</div>
+          <span class="toque absolute left-1/2 top-[66%]"></span>
+          <div class="exito absolute inset-0 flex flex-col items-center justify-center bg-white/95 text-center">
+            <span class="flex h-12 w-12 items-center justify-center rounded-full bg-marca-100 text-marca-600">{% icono "check" "h-6 w-6" "2.5" %}</span>
+            <p class="mt-3 text-[14px] font-extrabold">¡Aviso publicado!</p>
+            <p class="mt-1 px-6 text-[10px] text-stone-500">Ya lo pueden ver en tu ciudad</p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not video %}
+  {# Pasos sincronizados con la animación #}
+  <figcaption class="mt-5 flex items-center justify-center gap-1 whitespace-nowrap text-[11px] font-semibold text-stone-600">
+    {% for nombre in tutorial_pasos %}
+      <span class="paso relative overflow-hidden rounded-full px-2 py-1" style="--d:{% widthratio forloop.counter0 1 4 %}s">{{ nombre }}<span class="barra absolute bottom-0 left-0 h-0.5 bg-white/70"></span></span>
+    {% endfor %}
+    <button type="button" data-tutorial-pausa class="ml-1 rounded-full p-1.5 text-stone-500 hover:bg-stone-200 hover:text-tinta" aria-label="Pausar el tutorial">
+      <span data-icono-pausa>{% icono "pause" "h-3.5 w-3.5" %}</span><span data-icono-play hidden>{% icono "play" "h-3.5 w-3.5" %}</span>
+    </button>
+  </figcaption>
+  <script>
+    (() => {
+      const t = document.currentScript.closest("[data-tutorial]");
+      const boton = t.querySelector("[data-tutorial-pausa]");
+      boton.addEventListener("click", () => {
+        const pausado = t.classList.toggle("pausado");
+        boton.setAttribute("aria-label", pausado ? "Reproducir el tutorial" : "Pausar el tutorial");
+        boton.querySelector("[data-icono-pausa]").hidden = pausado;
+        boton.querySelector("[data-icono-play]").hidden = !pausado;
+      });
+    })();
+  </script>
+  {% endif %}
+</figure>

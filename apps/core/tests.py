@@ -106,3 +106,28 @@ class LanzamientoTests(TestCase):
         self.assertFalse(ruta.exists())
         import shutil
         shutil.rmtree(settings.BASE_DIR / "media" / "_pruebas", ignore_errors=True)
+
+
+class PortadaYFotosTests(TestCase):
+    def test_portada_tutorial_y_sin_etiqueta(self):
+        r = self.client.get("/")
+        self.assertContains(r, "data-tutorial")
+        self.assertContains(r, "Pausar el tutorial")
+        self.assertNotContains(r, '<span class="h-1.5 w-1.5 rounded-full bg-marca-500"></span>')  # la etiqueta quitada
+
+    def test_menu_de_categorias_se_oculta_en_listados(self):
+        menu = 'aria-label="Categorías">\n      <a href="/avisos/empleos/"'
+        self.assertContains(self.client.get("/"), menu)
+        self.assertNotContains(self.client.get("/avisos/empleos/"), menu)
+        self.assertNotContains(self.client.get("/avisos/"), menu)
+
+    def test_fondos_que_cambian_en_los_listados(self):
+        from unittest import mock
+        from apps.core import imagenes
+        r = self.client.get("/avisos/empleos/")
+        self.assertContains(r, "data-carrusel")
+        self.assertEqual(r.content.count(b"data-lugar="), len(imagenes.FONDOS))
+        self.assertEqual(r.content.count(b"data-src="), len(imagenes.FONDOS) - 1)  # solo la 1.ª se descarga al inicio
+        # Si no hay ninguna foto, se usa la de por defecto y no falla.
+        with mock.patch("apps.core.imagenes.finders.find", return_value=None):
+            self.assertEqual(imagenes.fondos_al_azar(), [imagenes.FONDO_POR_DEFECTO])

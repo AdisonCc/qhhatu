@@ -7,5 +7,5 @@
     {{ campo }}
   {% endif %}
   {% if campo.help_text %}<div class="mt-1.5 text-xs leading-relaxed text-stone-500 [&_ul]:list-disc [&_ul]:pl-4">{{ campo.help_text|safe }}</div>{% endif %}
-  {% for e in campo.errors %}<p class="mt-1.5 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
+  {% for e in campo.errors %}<p data-error class="mt-1.5 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
 </div>

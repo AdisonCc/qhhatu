@@ -1,0 +1,5 @@
+VIDEO DE LA PORTADA (opcional)
+
+Si dejas aquí un archivo llamado tutorial.mp4, la portada lo mostrará en lugar de la animación.
+Recomendado: vertical (formato de celular, 9:16), sin sonido, de 10 a 20 segundos y menos de 3 MB.
+Si no hay video, se muestra el tutorial animado que ya trae QHHATU.

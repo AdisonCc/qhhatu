@@ -53,7 +53,7 @@
         <input type="file" name="{{ form.fotos.html_name }}" id="{{ form.fotos.id_for_label }}" multiple accept="image/jpeg,image/png,image/webp" class="sr-only"
                onchange="this.closest('div').querySelector('[data-contador]').textContent = this.files.length ? this.files.length + ' foto(s) elegida(s)' : 'Puedes elegir varias a la vez'">
         <p class="mt-1.5 text-xs leading-relaxed text-stone-500">{{ form.fotos.help_text }}</p>
-        {% for e in form.fotos.errors %}<p class="mt-1.5 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
+        {% for e in form.fotos.errors %}<p data-error class="mt-1.5 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
       </div>
     </fieldset>
 

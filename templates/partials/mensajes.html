@@ -2,7 +2,7 @@
 {% if messages %}
 <div class="mx-auto mt-6 max-w-3xl space-y-2 px-4" aria-live="polite">
   {% for m in messages %}
-  <div role="status" class="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm
+  <div role="status" class="mensaje flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm
     {% if m.tags == 'success' %}border-marca-200 bg-marca-50 text-marca-900
     {% elif m.tags == 'error' %}border-carmin-500/20 bg-carmin-50 text-carmin-600
     {% else %}border-stone-200 bg-white text-stone-700{% endif %}">

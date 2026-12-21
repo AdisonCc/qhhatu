@@ -1,15 +1,91 @@
 {% extends "base.html" %}
-{% load iconos %}
+{% load static iconos %}
 {% block titulo %}Mi perfil{% endblock %}
 {% block contenido %}
 <section class="mx-auto my-10 max-w-3xl px-4">
-  <div class="flex items-center gap-4">
-    {% include "partials/avatar.html" with usuario=user tam="h-16 w-16 text-2xl" %}
-    <div>
-      <h1 class="text-2xl font-extrabold text-tinta">{{ user.nombre_completo }}</h1>
-      <p class="text-sm text-stone-500">{{ user.email }} · Miembro desde {{ user.date_joined|date:"F Y" }}</p>
+  {# ---------- Foto de perfil (como en Facebook: elegir, encuadrar, acercar, guardar o eliminar) ---------- #}
+  <div class="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+    <div class="relative shrink-0">
+      <div class="rounded-full p-1 ring-1 ring-stone-200 bg-white shadow-sm" data-avatar-grande>
+        {% include "partials/avatar.html" with usuario=user tam="h-28 w-28 text-4xl" %}
+      </div>
+      <label for="foto-archivo" class="pulsable absolute bottom-1 right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-stone-100 text-tinta shadow-md ring-2 ring-white hover:bg-stone-200" title="{{ user.foto|yesno:'Cambiar foto,Agregar foto' }}">
+        {% icono "camera" "h-[18px] w-[18px]" "2" %}<span class="sr-only">{{ user.foto|yesno:'Cambiar foto de perfil,Agregar foto de perfil' }}</span>
+      </label>
+    </div>
+    <div class="min-w-0">
+      <h1 class="text-2xl font-extrabold text-tinta sm:text-3xl">{{ user.nombre_completo }}</h1>
+      <p class="mt-0.5 text-sm text-stone-500"><span class="break-all">{{ user.email }}</span><span class="hidden sm:inline"> · </span><span class="block sm:inline">Miembro desde {{ user.date_joined|date:"F Y" }}</span></p>
+      <div class="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+        <form method="post" action="{% url 'cuentas:cambiar_foto' %}" enctype="multipart/form-data" data-form-foto>
+          {% csrf_token %}
+          <input type="file" name="foto" id="foto-archivo" accept="image/jpeg,image/png,image/webp" class="sr-only" data-foto-archivo>
+          <label for="foto-archivo" class="pulsable inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-stone-100 px-3 py-1.5 text-sm font-semibold text-tinta hover:bg-stone-200">
+            {% icono "camera" "h-4 w-4" %} {{ user.foto|yesno:"Cambiar foto,Agregar foto" }}
+          </label>
+          <noscript><button class="ml-1 rounded-lg bg-marca-600 px-3 py-1.5 text-sm font-semibold text-white">Subir</button></noscript>
+        </form>
+        {% if user.foto %}
+          <button type="button" data-abrir-quitar class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-carmin-600 hover:bg-carmin-50">
+            {% icono "trash" "h-4 w-4" %} Eliminar foto
+          </button>
+        {% endif %}
+      </div>
     </div>
   </div>
+
+  {# Editor: se abre al elegir una foto #}
+  <dialog class="dialogo w-[min(92vw,26rem)] rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-stone-950/60 backdrop:backdrop-blur-sm" aria-labelledby="editor-titulo" data-editor-foto>
+    <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4">
+      <h2 id="editor-titulo" class="text-base font-bold">Ajusta tu foto de perfil</h2>
+      <button type="button" data-cerrar class="rounded-full p-1.5 text-stone-500 hover:bg-stone-100 hover:text-tinta" aria-label="Cerrar">{% icono "x" "h-5 w-5" %}</button>
+    </div>
+    <div class="px-5 pt-5">
+      <div data-zona-recorte>
+      <div class="recorte relative mx-auto aspect-square w-full max-w-[18rem] touch-none select-none overflow-hidden rounded-2xl bg-stone-900"
+           tabindex="0" role="application" aria-label="Arrastra para mover la foto. También puedes usar las flechas del teclado y + o − para acercar."
+           data-recorte>
+        <img alt="" draggable="false" class="pointer-events-none absolute left-1/2 top-1/2 max-w-none" data-recorte-img>
+        <div class="recorte-mascara pointer-events-none absolute inset-0" aria-hidden="true"></div>
+      </div>
+      <p class="mt-3 flex items-center justify-center gap-1.5 text-xs text-stone-500">{% icono "info" "h-3.5 w-3.5" %} Arrastra la foto para encuadrarla</p>
+
+      <div class="mt-4 flex items-center gap-3">
+        <button type="button" data-zoom="-1" class="rounded-full p-1.5 text-stone-500 hover:bg-stone-100 hover:text-tinta" aria-label="Alejar">{% icono "minus" "h-4 w-4" "2.25" %}</button>
+        <label class="sr-only" for="zoom-foto">Acercar o alejar</label>
+        <input id="zoom-foto" type="range" min="1" max="4" step="0.01" value="1" class="h-1.5 w-full cursor-pointer" data-zoom-control>
+        <button type="button" data-zoom="1" class="rounded-full p-1.5 text-stone-500 hover:bg-stone-100 hover:text-tinta" aria-label="Acercar">{% icono "plus" "h-4 w-4" "2.25" %}</button>
+      </div>
+      </div>
+      <div class="hidden rounded-xl bg-carmin-50 px-4 py-3 text-sm text-carmin-600" role="alert" data-editor-aviso>
+        <p class="font-medium" data-editor-error></p>
+        <button type="button" data-elegir-otra class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 font-semibold text-tinta shadow-sm ring-1 ring-stone-200 hover:bg-stone-50">{% icono "camera" "h-4 w-4" %} Elegir otra foto</button>
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end gap-2 border-t border-stone-100 px-5 py-4">
+      <button type="button" data-cerrar class="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-100">Cancelar</button>
+      <button type="button" data-guardar-foto class="inline-flex min-w-[7.5rem] items-center justify-center gap-2 rounded-xl bg-marca-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-60">
+        <span data-guardar-texto>Guardar foto</span>
+      </button>
+    </div>
+  </dialog>
+
+  {% if user.foto %}
+  <dialog class="dialogo w-[min(92vw,24rem)] rounded-3xl bg-white p-6 shadow-2xl backdrop:bg-stone-950/60 backdrop:backdrop-blur-sm" aria-labelledby="quitar-titulo" data-dialogo-quitar>
+    <div class="flex items-center gap-4">
+      {% include "partials/avatar.html" with usuario=user tam="h-14 w-14" %}
+      <div>
+        <h2 id="quitar-titulo" class="text-base font-bold">¿Eliminar tu foto de perfil?</h2>
+        <p class="mt-1 text-sm text-stone-500">En su lugar se mostrará la inicial de tu nombre. Puedes subir otra cuando quieras.</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'cuentas:quitar_foto' %}" class="mt-6 flex justify-end gap-2">
+      {% csrf_token %}
+      <button type="button" data-cerrar class="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-100">Cancelar</button>
+      <button class="rounded-xl bg-carmin-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-carmin-500">Eliminar foto</button>
+    </form>
+  </dialog>
+  {% endif %}
 
   <div class="mt-8 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
     <h2 class="text-lg font-bold">Mis datos</h2>
@@ -22,7 +98,6 @@
         {% include "partials/campo.html" with campo=form.telefono %}
         {% include "partials/campo.html" with campo=form.ciudad %}
       </div>
-      {% include "partials/campo.html" with campo=form.foto %}
       <div class="flex flex-wrap items-center gap-3 pt-2">
         <button class="rounded-xl bg-marca-600 px-6 py-2.5 font-semibold text-white hover:bg-marca-700">Guardar cambios</button>
         <a href="{% url 'cuentas:cambiar_clave' %}" class="rounded-xl border border-stone-300 px-6 py-2.5 font-semibold text-stone-700 hover:bg-stone-50">Cambiar contraseña</a>
@@ -44,4 +119,5 @@
     ¿Quieres irte? <a href="{% url 'cuentas:eliminar_cuenta' %}" class="font-medium text-carmin-600 hover:underline">Eliminar mi cuenta y mis datos</a>
   </p>
 </section>
+<script src="{% static 'js/foto_perfil.js' %}" defer></script>
 {% endblock %}

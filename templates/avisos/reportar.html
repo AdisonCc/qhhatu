@@ -28,7 +28,7 @@
           </label>
         {% endfor %}
       </div>
-      {% for e in form.motivo.errors %}<p class="mt-2 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
+      {% for e in form.motivo.errors %}<p data-error class="mt-2 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
     </fieldset>
     {% include "partials/campo.html" with campo=form.detalle %}
 
