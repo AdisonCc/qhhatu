@@ -4,7 +4,7 @@ from datetime import timedelta
 from io import BytesIO
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -107,6 +107,30 @@ class AvisosTests(TestCase):
         self.client.get(aviso.get_absolute_url())
         aviso.refresh_from_db()
         self.assertEqual(aviso.vistas, 1)
+
+    def test_recargar_no_infla_las_vistas(self):
+        aviso = self.crear()
+        for _ in range(3):
+            self.client.get(aviso.get_absolute_url())
+        aviso.refresh_from_db()
+        self.assertEqual(aviso.vistas, 1)
+        otro = Client()  # otra persona sí suma
+        otro.get(aviso.get_absolute_url())
+        aviso.refresh_from_db()
+        self.assertEqual(aviso.vistas, 2)
+
+    def test_eventos_gratis_cuentan_como_cero_al_filtrar(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        gratis = self.crear(categoria="eventos", tipo="feria", titulo="Feria gratis en la plaza", precio=None,
+                            fecha_evento=timezone.now() + timedelta(days=5))
+        self.crear(categoria="eventos", tipo="feria", titulo="Concierto con entrada pagada", precio=50,
+                   fecha_evento=timezone.now() + timedelta(days=5))
+        r = self.client.get(reverse("avisos:categoria", args=["eventos"]) + "?precio_max=20")
+        self.assertContains(r, gratis.titulo)
+        self.assertNotContains(r, "Concierto con entrada")
+        r = self.client.get(reverse("avisos:categoria", args=["eventos"]) + "?orden=precio_menor")
+        self.assertLess(r.content.decode().index("Feria gratis"), r.content.decode().index("Concierto con entrada"))
 
     def test_slug_incorrecto_redirige(self):
         aviso = self.crear()

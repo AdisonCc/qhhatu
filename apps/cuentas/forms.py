@@ -25,6 +25,33 @@ class EstiloTailwindMixin:
             campo.widget.attrs.setdefault("class", clase)
 
 
+class CelularField(forms.CharField):
+    """Celular peruano. Acepta como lo escribe la gente ("987 654 321", "987-654-321",
+    "+51 987654321") y guarda solo los 9 dígitos."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.pop("max_length", None)  # el largo se revisa abajo, con un solo mensaje claro
+        super().__init__(*args, **kwargs)
+
+    def validate(self, valor):
+        super().validate(valor)
+        if valor and not (len(valor) == 9 and valor.isdigit() and valor.startswith("9")):
+            raise forms.ValidationError("Escribe un celular peruano de 9 dígitos que empiece con 9. Ej. 987 654 321")
+
+    def to_python(self, valor):
+        valor = super().to_python(valor)
+        digitos = "".join(c for c in valor if c.isdigit())
+        if len(digitos) == 11 and digitos.startswith("51"):
+            digitos = digitos[2:]
+        # Si había letras u otros signos raros, se deja tal cual para que el validador avise.
+        return digitos if digitos and not any(c.isalpha() for c in valor) else valor
+
+    def widget_attrs(self, widget):
+        attrs = super().widget_attrs(widget)
+        attrs["maxlength"] = "16"  # deja escribir espacios, guiones o +51
+        return attrs
+
+
 def validar_imagen(imagen):
     if imagen and hasattr(imagen, "size") and imagen.size > settings.TAMANO_MAXIMO_IMAGEN:
         raise forms.ValidationError("La imagen no debe pesar más de 2 MB.")
@@ -43,9 +70,10 @@ class RegistroForm(AntiBotsMixin, EstiloTailwindMixin, UserCreationForm):
     class Meta:
         model = Usuario
         fields = ("nombre_completo", "telefono", "ciudad", "email")
+        field_classes = {"telefono": CelularField}
         widgets = {
             "nombre_completo": forms.TextInput(attrs={"placeholder": "Ej. María Quispe Huamán", "autocomplete": "name"}),
-            "telefono": forms.TextInput(attrs={"placeholder": "9XXXXXXXX", "inputmode": "numeric", "autocomplete": "tel"}),
+            "telefono": forms.TextInput(attrs={"placeholder": "9XXXXXXXX", "inputmode": "tel", "autocomplete": "tel"}),
             "email": forms.EmailInput(attrs={"placeholder": "tucorreo@ejemplo.com", "autocomplete": "email"}),
         }
 
@@ -83,6 +111,8 @@ class PerfilForm(EstiloTailwindMixin, forms.ModelForm):
     class Meta:
         model = Usuario
         fields = ("nombre_completo", "telefono", "ciudad")  # la foto se cambia con su propio editor
+        field_classes = {"telefono": CelularField}
+        widgets = {"telefono": forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "tel"})}
 
 
 class FotoPerfilForm(forms.Form):

@@ -35,3 +35,20 @@ def en(valor, coleccion):
         return valor in coleccion
     except TypeError:
         return False
+
+
+@register.filter
+def fecha_evento(fecha, corta=False):
+    """Fecha de un evento en hora de Lima. Agrega el año solo si no es el actual
+    ("vie 15 ene 2027, 6:30 p.m."), para que no haya confusión en diciembre."""
+    if not fecha:
+        return ""
+    from django.utils import timezone
+    from django.utils.dateformat import format as formatear
+    fecha = timezone.localtime(fecha)
+    otro_anio = fecha.year != timezone.localdate().year
+    if corta:
+        patron = "D j M Y, g:i a" if otro_anio else "D j M, g:i a"
+    else:
+        patron = r"l j \d\e F \d\e Y, g:i a" if otro_anio else r"l j \d\e F, g:i a"
+    return formatear(fecha, patron)

@@ -64,6 +64,24 @@
       revisar();
     })();
 
+    // Formularios que tardan (suben fotos): al enviar, el botón se bloquea y dice "Publicando…".
+    // Evita avisos duplicados cuando la conexión es lenta y la persona vuelve a tocar el botón.
+    document.addEventListener("submit", (e) => {
+      const form = e.target;
+      if (e.defaultPrevented || !form.matches("[data-un-envio]")) return;
+      if (form.dataset.enviando) { e.preventDefault(); return; }
+      form.dataset.enviando = "1";
+      form.querySelectorAll("button:not([type=button])").forEach((boton) => {
+        if (boton.dataset.textoEnviando) {
+          boton.innerHTML = '<svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' + boton.dataset.textoEnviando;
+        }
+        boton.setAttribute("aria-disabled", "true");
+        boton.classList.add("opacity-70", "pointer-events-none");
+      });
+    });
+    // Si la persona vuelve con el botón "atrás" a un formulario ya enviado, se reactiva.
+    addEventListener("pageshow", (e) => { if (e.persisted && document.querySelector("form[data-enviando]")) location.reload(); });
+
     // Si un formulario volvió con errores, lleva a la persona al primero y deja el cursor ahí.
     (() => {
       const error = document.querySelector("main [data-error]");

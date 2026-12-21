@@ -103,7 +103,7 @@
             <label class="sr-only" for="precio_max">Máximo</label>
             <input form="filtros" id="precio_max" name="precio_max" type="number" min="0" step="1" inputmode="numeric" value="{{ f.precio_max|default_if_none:'' }}" placeholder="Máx." class="block w-full rounded-xl border-0 px-3 py-2 text-sm ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-marca-500 focus:outline-none">
           </div>
-          <p class="mt-1.5 text-xs text-stone-500">Al filtrar por precio se ocultan los avisos «a tratar».</p>
+          <p class="mt-1.5 text-xs text-stone-500">{% if categoria.slug == "eventos" %}Los eventos de entrada libre cuentan como S/ 0.{% else %}Al filtrar por precio se ocultan los avisos «a tratar».{% endif %}</p>
         </fieldset>
 
         <label class="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">

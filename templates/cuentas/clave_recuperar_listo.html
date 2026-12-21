@@ -1,9 +1,10 @@
 {% extends "cuentas/_marco.html" %}
+{% load iconos %}
 {% block titulo %}Contraseña actualizada{% endblock %}
 {% block tarjeta %}
 <div class="text-center">
-  <p class="text-4xl">✅</p>
-  <h1 class="mt-2 text-2xl font-extrabold text-tinta">¡Listo!</h1>
+  <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-marca-600 text-white">{% icono "check" "h-7 w-7" %}</span>
+  <h1 class="mt-4 text-2xl font-extrabold text-tinta">¡Listo!</h1>
   <p class="mt-2 text-sm text-stone-600">Tu contraseña se cambió correctamente.</p>
   <a href="{% url 'cuentas:login' %}" class="mt-6 inline-block rounded-xl bg-marca-600 px-6 py-2.5 font-semibold text-white hover:bg-marca-700">Iniciar sesión</a>
 </div>

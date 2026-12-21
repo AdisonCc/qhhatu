@@ -3,7 +3,7 @@
 {% block tarjeta %}
 <h1 class="text-2xl font-extrabold text-tinta">Crea tu cuenta</h1>
 <p class="mt-1 text-sm text-stone-500">Para publicar avisos y guardar favoritos.</p>
-<form method="post" class="mt-6 space-y-4" novalidate>
+<form method="post" class="mt-6 space-y-4" novalidate data-un-envio>
   {% csrf_token %}
   {% include "partials/errores_form.html" %}
   {% include "partials/campo.html" with campo=form.nombre_completo %}
@@ -18,7 +18,7 @@
   <p class="-mt-2 pl-7 text-xs text-stone-500">Lee los <a href="{% url 'core:terminos' %}" target="_blank" class="text-marca-600 underline">Términos</a> y la <a href="{% url 'core:privacidad' %}" target="_blank" class="text-marca-600 underline">Política de Privacidad</a>.</p>
   <input type="hidden" name="next" value="{{ next }}">
   {% include "partials/antibots.html" %}
-  <button class="w-full rounded-xl bg-marca-600 py-3 font-semibold text-white hover:bg-marca-700">Crear cuenta</button>
+  <button class="flex w-full items-center justify-center gap-2 rounded-xl bg-marca-600 py-3 font-semibold text-white hover:bg-marca-700" data-texto-enviando="Creando tu cuenta…">Crear cuenta</button>
 </form>
 {% endblock %}
 {% block debajo %}

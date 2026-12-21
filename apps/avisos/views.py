@@ -5,7 +5,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, DecimalField, F, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -49,10 +50,15 @@ def listado(request, categoria=None):
 
     if f.get("tipo"):
         avisos = avisos.filter(tipo__in=f["tipo"])
+    # En eventos, sin precio significa "entrada libre" (S/ 0). En lo demás significa "a tratar".
+    if categoria == categorias.EVENTOS:
+        avisos = avisos.annotate(precio_orden=Coalesce("precio", Value(0, output_field=DecimalField())))
+    else:
+        avisos = avisos.annotate(precio_orden=F("precio"))
     if f.get("precio_min") is not None:
-        avisos = avisos.filter(precio__gte=f["precio_min"])
+        avisos = avisos.filter(precio_orden__gte=f["precio_min"])
     if f.get("precio_max") is not None:
-        avisos = avisos.filter(precio__lte=f["precio_max"])
+        avisos = avisos.filter(precio_orden__lte=f["precio_max"])
     if f.get("con_fotos"):
         avisos = avisos.filter(fotos__isnull=False).distinct()
 
@@ -84,8 +90,8 @@ def listado(request, categoria=None):
 
 ORDENES = {
     "recientes": ["-creado"],
-    "precio_menor": [F("precio").asc(nulls_last=True), "-creado"],
-    "precio_mayor": [F("precio").desc(nulls_last=True), "-creado"],
+    "precio_menor": [F("precio_orden").asc(nulls_last=True), "-creado"],
+    "precio_mayor": [F("precio_orden").desc(nulls_last=True), "-creado"],
     "vistos": ["-vistas", "-creado"],
     "proximos": [F("fecha_evento").asc(nulls_last=True)],
 }
@@ -104,7 +110,11 @@ def detalle(request, pk, slug):
     if slug != aviso.slug:
         return redirect(aviso, permanent=True)
 
-    if not es_dueno:
+    # Una vista por persona al día: recargar la página no infla el contador.
+    # Se usa una cookie pequeña (no la sesión) para no crear un registro por cada visitante.
+    vistos = [v for v in request.COOKIES.get("vistos", "").split(".") if v.isdigit()]
+    contar = not es_dueno and str(aviso.pk) not in vistos
+    if contar:
         Aviso.objects.filter(pk=aviso.pk).update(vistas=F("vistas") + 1)
 
     similares = (
@@ -112,11 +122,15 @@ def detalle(request, pk, slug):
         .exclude(pk=aviso.pk).select_related("ciudad").prefetch_related("fotos")[:4]
     )
     enlace = request.build_absolute_uri(aviso.get_absolute_url())
-    return render(request, "avisos/detalle.html", {
+    respuesta = render(request, "avisos/detalle.html", {
         "aviso": aviso, "es_dueno": es_dueno, "similares": similares,
         "enlace": enlace,
         "compartir_whatsapp": "https://wa.me/?text=" + quote(f"{aviso.titulo} · {aviso.ciudad.nombre}\n{enlace}"),
     })
+    if contar:
+        respuesta.set_cookie("vistos", ".".join((vistos + [str(aviso.pk)])[-60:]), max_age=86400,
+                             httponly=True, samesite="Lax", secure=request.is_secure())
+    return respuesta
 
 
 @login_required

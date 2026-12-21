@@ -3,7 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.core.antibots import AntiBotsMixin
-from apps.cuentas.forms import CLASE_CHECK, CLASE_INPUT, EstiloTailwindMixin
+from apps.cuentas.forms import CLASE_CHECK, CLASE_INPUT, CelularField, EstiloTailwindMixin
 
 from . import categorias
 from .models import Aviso, FotoAviso, Reporte
@@ -41,11 +41,12 @@ class AvisoForm(AntiBotsMixin, EstiloTailwindMixin, forms.ModelForm):
     class Meta:
         model = Aviso
         fields = ("titulo", "tipo", "descripcion", "precio", "fecha_evento", "ciudad", "referencia", "whatsapp")
+        field_classes = {"whatsapp": CelularField}
         widgets = {
             "descripcion": forms.Textarea(attrs={"rows": 6}),
             "precio": forms.NumberInput(attrs={"min": "0", "step": "0.01", "inputmode": "decimal", "placeholder": "0.00"}),
             "fecha_evento": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
-            "whatsapp": forms.TextInput(attrs={"inputmode": "numeric", "placeholder": "9XXXXXXXX", "autocomplete": "tel"}),
+            "whatsapp": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "9XXXXXXXX", "autocomplete": "tel"}),
             "referencia": forms.TextInput(attrs={"placeholder": "Ej. Jr. Arequipa, a media cuadra de la plaza"}),
         }
 
@@ -71,8 +72,13 @@ class AvisoForm(AntiBotsMixin, EstiloTailwindMixin, forms.ModelForm):
             "Las optimizamos y les quitamos la ubicación GPS antes de publicarlas."
         )
 
+        actuales = self.instance.fotos.count() if self.instance.pk else 0
+        self.fields["fotos"].widget.attrs["data_max"] = max(settings.FOTOS_POR_AVISO - actuales, 0)
+
         if categoria == categorias.EVENTOS:
             self.fields["fecha_evento"].required = True
+            # El calendario no deja elegir fechas pasadas (el servidor igual lo revisa).
+            self.fields["fecha_evento"].widget.attrs["min"] = timezone.localtime().strftime("%Y-%m-%dT%H:%M")
         else:
             del self.fields["fecha_evento"]
 

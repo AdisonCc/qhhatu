@@ -12,7 +12,7 @@
     <h1 class="mt-4 text-3xl font-extrabold">Editar aviso</h1>
   {% endif %}
 
-  <form method="post" enctype="multipart/form-data" class="mt-8 space-y-6" novalidate>
+  <form method="post" enctype="multipart/form-data" class="mt-8 space-y-6" novalidate data-un-envio>
     {% csrf_token %}
     {% include "partials/errores_form.html" %}
 
@@ -51,7 +51,9 @@
           <span class="text-xs text-stone-500" data-contador>Puedes elegir varias a la vez</span>
         </label>
         <input type="file" name="{{ form.fotos.html_name }}" id="{{ form.fotos.id_for_label }}" multiple accept="image/jpeg,image/png,image/webp" class="sr-only"
-               onchange="this.closest('div').querySelector('[data-contador]').textContent = this.files.length ? this.files.length + ' foto(s) elegida(s)' : 'Puedes elegir varias a la vez'">
+               data-fotos-nuevas data-max="{{ form.fotos.field.widget.attrs.data_max }}">
+        <ul class="mt-3 grid grid-cols-3 gap-3 empty:hidden sm:grid-cols-6" data-vista-fotos aria-label="Fotos elegidas"></ul>
+        <p class="mt-2 hidden rounded-lg bg-oro-100 px-3 py-2 text-sm font-medium text-stone-800" role="status" data-aviso-fotos></p>
         <p class="mt-1.5 text-xs leading-relaxed text-stone-500">{{ form.fotos.help_text }}</p>
         {% for e in form.fotos.errors %}<p data-error class="mt-1.5 text-sm font-medium text-carmin-600">{{ e }}</p>{% endfor %}
       </div>
@@ -70,10 +72,11 @@
     {% if nuevo %}{% include "partials/antibots.html" %}{% endif %}
     <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-xs leading-relaxed text-stone-500">Al publicar aceptas los <a href="{% url 'core:terminos' %}" class="font-medium text-marca-700 underline">Términos y Condiciones</a>.<br>Tu aviso estará visible 30 días y luego podrás renovarlo.</p>
-      <button class="inline-flex items-center justify-center gap-2 rounded-xl bg-marca-600 px-7 py-3 font-semibold text-white hover:bg-marca-700">
+      <button class="inline-flex items-center justify-center gap-2 rounded-xl bg-marca-600 px-7 py-3 font-semibold text-white hover:bg-marca-700 disabled:opacity-70" data-texto-enviando="{% if nuevo %}Publicando…{% else %}Guardando…{% endif %}">
         {% if nuevo %}{% icono "megaphone" "h-5 w-5" %} Publicar aviso{% else %}{% icono "check" "h-5 w-5" "2.25" %} Guardar cambios{% endif %}
       </button>
     </div>
   </form>
 </section>
+<script src="{% static 'js/formulario_aviso.js' %}" defer></script>
 {% endblock %}

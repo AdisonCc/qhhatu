@@ -26,7 +26,7 @@
       <a href="{{ aviso.get_absolute_url }}" class="after:absolute after:inset-0">{{ aviso.titulo }}</a>
     </h3>
     {% if aviso.fecha_evento %}
-      <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-carmin-600">{% icono "calendar" "h-4 w-4" %} {{ aviso.fecha_evento|date:"D j M, g:i a" }}</p>
+      <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-carmin-600">{% icono "calendar" "h-4 w-4" %} {{ aviso.fecha_evento|fecha_evento:True }}</p>
     {% endif %}
     <p class="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-stone-500">
       <span class="inline-flex min-w-0 items-center gap-1">{% icono "pin" "h-3.5 w-3.5 shrink-0" %}<span class="truncate">{{ aviso.ciudad.nombre }}</span></span>

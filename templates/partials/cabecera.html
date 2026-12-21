@@ -8,7 +8,8 @@
 
     {# En el listado ya están las categorías como botones: aquí se ocultan para no repetirlas. #}
     {% with pagina=request.resolver_match.url_name %}{% if pagina != "listado" and pagina != "categoria" %}
-    <nav class="hidden items-center gap-1 text-sm font-medium text-stone-600 lg:flex" aria-label="Categorías">
+    {# Con sesión iniciada hay más botones a la derecha: las categorías aparecen solo en pantallas anchas. #}
+    <nav class="hidden items-center gap-1 text-sm font-medium text-stone-600 {% if user.is_authenticated %}xl:flex{% else %}lg:flex{% endif %}" aria-label="Categorías">
       <a href="{% url 'avisos:categoria' 'empleos' %}" class="rounded-lg px-3 py-2 hover:bg-stone-100 hover:text-tinta">Empleos</a>
       <a href="{% url 'avisos:categoria' 'alojamientos' %}" class="rounded-lg px-3 py-2 hover:bg-stone-100 hover:text-tinta">Alojamientos</a>
       <a href="{% url 'avisos:categoria' 'marketplace' %}" class="rounded-lg px-3 py-2 hover:bg-stone-100 hover:text-tinta">Marketplace</a>
@@ -19,7 +20,7 @@
     <div class="ml-auto hidden items-center gap-2 lg:flex">
       {% if user.is_authenticated %}
         {% if perms.avisos.moderar_avisos %}
-          <a href="{% url 'moderacion:panel' %}" class="relative inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100" title="Moderación">{% icono "shield" "h-4 w-4" %} Moderación
+          <a href="{% url 'moderacion:panel' %}" class="relative inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100" title="Moderación" aria-label="Moderación">{% icono "shield" "h-4 w-4" %}<span class="hidden xl:inline">Moderación</span>
             {% if moderacion_pendientes %}<span class="rounded-full bg-carmin-500 px-1.5 text-xs font-bold text-white">{{ moderacion_pendientes }}</span>{% endif %}</a>
         {% endif %}
         {% if user.is_staff %}

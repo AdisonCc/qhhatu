@@ -1,0 +1,8 @@
+{# Explica por qué se pide iniciar sesión cuando la persona venía de otra página. #}
+{% load iconos %}
+{% if next %}
+<p class="mt-4 flex items-start gap-2.5 rounded-xl bg-marca-50 px-4 py-3 text-sm text-marca-800">
+  {% icono "info" "mt-0.5 h-4 w-4 shrink-0" %}
+  <span>{% if "publicar" in next %}Para publicar un aviso necesitas una cuenta. Es gratis y toma un minuto.{% elif "reportar" in next %}Para reportar un aviso necesitas una cuenta: así evitamos reportes falsos.{% elif "favorito" in next %}Inicia sesión para ver y guardar tus favoritos.{% else %}Inicia sesión para continuar.{% endif %}</span>
+</p>
+{% endif %}

@@ -63,6 +63,16 @@ class RegistroTests(TestCase):
         self.assertContains(r, "celular peruano")
         self.assertFalse(Usuario.objects.exists())
 
+    def test_telefono_con_espacios_o_prefijo(self):
+        for i, escrito in enumerate(["987 654 321", "+51 987-654-321"]):
+            self.client.post(reverse("cuentas:registro"), datos_registro(email=f"m{i}@ejemplo.com", telefono=escrito))
+            self.assertEqual(Usuario.objects.get(email=f"m{i}@ejemplo.com").telefono, "987654321")
+            self.client.logout()
+
+    def test_login_explica_por_que_se_pide(self):
+        r = self.client.get(reverse("cuentas:login") + "?next=/avisos/publicar/")
+        self.assertContains(r, "Para publicar un aviso necesitas una cuenta")
+
     def test_debe_aceptar_terminos(self):
         datos = {k: v for k, v in datos_registro().items() if k != "acepta_terminos"}
         r = self.client.post(reverse("cuentas:registro"), datos)

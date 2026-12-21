@@ -251,3 +251,7 @@ LOGGING = {
 }
 
 CSRF_FAILURE_VIEW = "apps.core.views.error_csrf"
+
+# HSTS "preload" se deja apagado a propósito: es casi irreversible. Actívalo solo cuando
+# el dominio y todos sus subdominios funcionen con HTTPS por varios meses.
+SILENCED_SYSTEM_CHECKS = ["security.W021"]

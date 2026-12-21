@@ -1,9 +1,10 @@
 {% extends "cuentas/_marco.html" %}
+{% load iconos %}
 {% block titulo %}Revisa tu correo{% endblock %}
 {% block tarjeta %}
 <div class="text-center">
-  <p class="text-4xl">📧</p>
-  <h1 class="mt-2 text-2xl font-extrabold text-tinta">Revisa tu correo</h1>
+  <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">{% icono "mail" "h-7 w-7" %}</span>
+  <h1 class="mt-4 text-2xl font-extrabold text-tinta">Revisa tu correo</h1>
   <p class="mt-2 text-sm text-stone-600">Si el correo está registrado en QHHATU, recibirás un enlace para crear una nueva contraseña. Revisa también la carpeta de spam.</p>
 </div>
 {% endblock %}

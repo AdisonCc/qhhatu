@@ -66,7 +66,7 @@
 
           <dl class="mt-5 space-y-3 border-t border-stone-100 pt-5 text-sm">
             {% if aviso.fecha_evento %}
-              <div class="flex items-start gap-3"><dt class="text-stone-400">{% icono "calendar" "h-5 w-5" %}<span class="sr-only">Fecha</span></dt><dd class="font-semibold text-carmin-600">{{ aviso.fecha_evento|date:"l j \d\e F, g:i a" }}</dd></div>
+              <div class="flex items-start gap-3"><dt class="text-stone-400">{% icono "calendar" "h-5 w-5" %}<span class="sr-only">Fecha</span></dt><dd class="font-semibold text-carmin-600">{{ aviso.fecha_evento|fecha_evento }}</dd></div>
             {% endif %}
             <div class="flex items-start gap-3"><dt class="text-stone-400">{% icono "pin" "h-5 w-5" %}<span class="sr-only">Ubicación</span></dt>
               <dd>{% if aviso.referencia %}{{ aviso.referencia }}<br>{% endif %}<span class="text-stone-500">{{ aviso.ciudad.nombre }}, {{ aviso.ciudad.departamento }}</span></dd></div>
