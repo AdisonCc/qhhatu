@@ -16,6 +16,7 @@
       {% icono aviso.info_categoria.icono "h-3.5 w-3.5" %} {{ aviso.get_tipo_display|default:aviso.info_categoria.nombre }}
     </span>
   </div>
+  {% include "avisos/_boton_favorito.html" with estilo="tarjeta" %}
   <div class="flex flex-1 flex-col p-4">
     <p class="text-lg font-extrabold tracking-tight">
       {% if aviso.precio is not None %}{{ aviso.precio|soles }}{% else %}<span class="text-base font-bold text-marca-700">{{ aviso.texto_precio }}</span>{% endif %}

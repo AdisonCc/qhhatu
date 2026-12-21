@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Mis favoritos{% endblock %}
+{% block contenido %}
+<section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+  <h1 class="text-3xl font-extrabold">Mis favoritos</h1>
+  <p class="mt-1 text-stone-500">Los avisos que guardaste para ver después. Toca el corazón para quitarlos.</p>
+
+  {% if no_disponibles %}
+    <p class="mt-5 flex items-center gap-2 rounded-2xl bg-stone-100 px-4 py-3 text-sm text-stone-600">
+      {% icono "info" "h-5 w-5 shrink-0 text-stone-400" %}
+      {{ no_disponibles }} aviso{{ no_disponibles|pluralize }} que guardaste ya no {{ no_disponibles|pluralize:"está,están" }} disponible{{ no_disponibles|pluralize }} (vencido, pausado o eliminado).
+    </p>
+  {% endif %}
+
+  {% if avisos %}
+    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {% for aviso in avisos %}{% include "avisos/_tarjeta.html" %}{% endfor %}
+    </div>
+  {% else %}
+    <div class="mt-8 rounded-3xl border-2 border-dashed border-stone-300 px-6 py-14 text-center">
+      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-carmin-50 text-carmin-500">{% icono "heart" "h-7 w-7" %}</span>
+      <h2 class="mt-5 text-xl font-bold">Aún no guardaste avisos</h2>
+      <p class="mt-2 text-stone-500">Toca el corazón de cualquier aviso para guardarlo aquí.</p>
+      <a href="{% url 'avisos:listado' %}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-marca-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-marca-700">Explorar avisos {% icono "arrow-right" "h-4 w-4" %}</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

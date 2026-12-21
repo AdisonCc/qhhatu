@@ -26,3 +26,12 @@ def hace(fecha):
     if (timezone.now() - fecha).total_seconds() < 60:
         return "hace un momento"
     return f"hace {timesince(fecha, depth=1)}"
+
+
+@register.filter
+def en(valor, coleccion):
+    """{{ aviso.pk|en:favoritos_ids }} -> True si está en la colección."""
+    try:
+        return valor in coleccion
+    except TypeError:
+        return False

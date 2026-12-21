@@ -1,0 +1,20 @@
+{% load iconos avisos_extras %}
+{# Botón de corazón. Uso: include "avisos/_boton_favorito.html" with aviso=a estilo="tarjeta"|"detalle" #}
+{% with guardado=aviso.pk|en:favoritos_ids %}
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'avisos:favorito' aviso.pk %}" data-favorito class="{% if estilo == 'tarjeta' %}absolute right-3 top-3 z-10{% endif %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button aria-pressed="{{ guardado|yesno:'true,false' }}" aria-label="{{ guardado|yesno:'Quitar de favoritos,Guardar en favoritos' }}"
+              class="group/fav {% if estilo == 'tarjeta' %}flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur hover:scale-105{% else %}flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50{% endif %} transition aria-pressed:text-carmin-500">
+        {% icono "heart" "h-5 w-5 transition group-aria-pressed/fav:fill-current" "2" %}
+        {% if estilo != 'tarjeta' %}<span data-texto>{{ guardado|yesno:"Guardado en favoritos,Guardar en favoritos" }}</span>{% endif %}
+      </button>
+    </form>
+  {% else %}
+    <a href="{% url 'cuentas:login' %}?next={{ request.get_full_path|urlencode }}" aria-label="Inicia sesión para guardar en favoritos"
+       class="{% if estilo == 'tarjeta' %}absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-stone-600 shadow-sm backdrop-blur hover:scale-105{% else %}flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50{% endif %} transition">
+      {% icono "heart" "h-5 w-5" "2" %}{% if estilo != 'tarjeta' %} Guardar en favoritos{% endif %}
+    </a>
+  {% endif %}
+{% endwith %}

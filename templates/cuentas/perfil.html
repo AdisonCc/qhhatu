@@ -35,10 +35,10 @@
       <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-marca-50 text-marca-600">{% icono "list" "h-5 w-5" %}</span>
       <span><span class="block font-semibold">Mis avisos</span><span class="text-sm text-stone-500">Edita, pausa o renueva</span></span>
     </a>
-    <div class="flex items-center gap-4 rounded-2xl border border-dashed border-stone-300 p-5 text-stone-500">
-      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-stone-100">{% icono "heart" "h-5 w-5" %}</span>
-      <span><span class="block font-semibold">Mis favoritos</span><span class="text-sm">Llega en el Paso 7</span></span>
-    </div>
+    <a href="{% url 'avisos:mis_favoritos' %}" class="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-5 hover:border-marca-300 hover:shadow-sm">
+      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-carmin-50 text-carmin-500">{% icono "heart" "h-5 w-5" %}</span>
+      <span><span class="block font-semibold">Mis favoritos</span><span class="text-sm text-stone-500">Avisos que guardaste</span></span>
+    </a>
   </div>
 </section>
 {% endblock %}

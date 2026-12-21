@@ -1,27 +1,34 @@
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.core.models import Ciudad
 
 from . import categorias
 from .fotos import optimizar
-from .forms import AvisoForm
-from .models import Aviso, FotoAviso
+from .forms import AvisoForm, FiltrosForm
+from .models import Aviso, Favorito, FotoAviso
 
 AVISOS_POR_PAGINA = 12
 
 
 def listado(request, categoria=None):
-    """Avisos públicos, con filtro por categoría, ciudad y palabra."""
+    """RF de búsqueda: avisos públicos con filtros por palabra, ciudad, tipo, precio y orden."""
     if categoria and categoria not in categorias.CATEGORIAS:
         raise Http404("Categoría no encontrada")
+
+    filtros = FiltrosForm(request.GET, categoria=categoria)
+    filtros.is_valid()  # los valores inválidos simplemente se ignoran
+    f = filtros.cleaned_data
 
     avisos = (
         Aviso.objects.publicos().de_categoria(categoria)
@@ -29,17 +36,32 @@ def listado(request, categoria=None):
     )
 
     ciudades = Ciudad.objects.filter(activa=True)
-    ciudad = ciudades.filter(slug=request.GET.get("ciudad", "")).first()
+    ciudad = ciudades.filter(slug=f.get("ciudad") or "").first()
     if ciudad:
         avisos = avisos.filter(ciudad=ciudad)
 
-    q = " ".join(request.GET.get("q", "").split())[:80]
-    if q:
-        avisos = avisos.filter(Q(titulo__icontains=q) | Q(descripcion__icontains=q))
+    # Cada palabra debe aparecer en el título o en la descripción.
+    # MySQL (utf8mb4_0900_ai_ci) ya ignora mayúsculas y tildes: "telefono" encuentra "Teléfono".
+    for palabra in f["q"].split()[:6]:
+        avisos = avisos.filter(Q(titulo__icontains=palabra) | Q(descripcion__icontains=palabra))
+
+    if f.get("tipo"):
+        avisos = avisos.filter(tipo__in=f["tipo"])
+    if f.get("precio_min") is not None:
+        avisos = avisos.filter(precio__gte=f["precio_min"])
+    if f.get("precio_max") is not None:
+        avisos = avisos.filter(precio__lte=f["precio_max"])
+    if f.get("con_fotos"):
+        avisos = avisos.filter(fotos__isnull=False).distinct()
+
+    avisos = avisos.order_by(*ORDENES[f["orden"]])
 
     pagina = Paginator(avisos, AVISOS_POR_PAGINA).get_page(request.GET.get("pagina"))
-    filtros = request.GET.copy()
-    filtros.pop("pagina", None)
+    sin_pagina = request.GET.copy()
+    sin_pagina.pop("pagina", None)
+    hay_filtros = any(f.get(k) for k in ("tipo", "precio_min", "precio_max", "con_fotos")) or (
+        f["orden"] != filtros.orden_por_defecto
+    )
 
     return render(request, "avisos/listado.html", {
         "categoria": {"slug": categoria, **categorias.CATEGORIAS[categoria]} if categoria else None,
@@ -47,9 +69,23 @@ def listado(request, categoria=None):
         "pagina": pagina,
         "ciudades": ciudades,
         "ciudad": ciudad,
-        "q": q,
-        "filtros": filtros.urlencode(),
+        "q": f["q"],
+        "filtros": filtros,
+        "f": f,
+        "hay_filtros": hay_filtros,
+        "query": sin_pagina.urlencode(),
+        # Al cambiar de categoría se conservan solo la palabra y la ciudad.
+        "query_base": urlencode({k: v for k, v in (("q", f["q"]), ("ciudad", ciudad.slug if ciudad else "")) if v}),
     })
+
+
+ORDENES = {
+    "recientes": ["-creado"],
+    "precio_menor": [F("precio").asc(nulls_last=True), "-creado"],
+    "precio_mayor": [F("precio").desc(nulls_last=True), "-creado"],
+    "vistos": ["-vistas", "-creado"],
+    "proximos": [F("fecha_evento").asc(nulls_last=True)],
+}
 
 
 def detalle(request, pk, slug):
@@ -165,3 +201,37 @@ def cambiar_estado(request, pk, accion):
 
     messages.success(request, ACCIONES[accion])
     return redirect("avisos:mis_avisos")
+
+
+# --- Favoritos ----------------------------------------------------------------
+
+@login_required
+@require_POST
+def favorito(request, pk):
+    """Guarda o quita un aviso de favoritos. Funciona con y sin JavaScript."""
+    aviso = get_object_or_404(Aviso.objects.publicos(), pk=pk)
+    fav, creado = Favorito.objects.get_or_create(usuario=request.user, aviso=aviso)
+    if not creado:
+        fav.delete()
+
+    if request.headers.get("x-requested-with") == "fetch":
+        return JsonResponse({"guardado": creado})
+
+    messages.success(request, "Guardado en tus favoritos." if creado else "Quitado de tus favoritos.")
+    destino = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(destino, {request.get_host()}, request.is_secure()):
+        return redirect(destino)
+    return redirect(aviso)
+
+
+@login_required
+def mis_favoritos(request):
+    favoritos = (
+        Favorito.objects.filter(usuario=request.user)
+        .select_related("aviso__ciudad").prefetch_related("aviso__fotos")
+    )
+    disponibles = [f.aviso for f in favoritos if f.aviso.es_publico]
+    no_disponibles = len(favoritos) - len(disponibles)
+    return render(request, "avisos/mis_favoritos.html", {
+        "avisos": disponibles, "no_disponibles": no_disponibles,
+    })

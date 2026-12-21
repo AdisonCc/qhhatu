@@ -217,3 +217,105 @@ class AvisosTests(TestCase):
         r = self.client.get(reverse("core:inicio"))
         self.assertContains(r, aviso.titulo)
         self.assertContains(r, "1 aviso")
+
+
+class BusquedaYFavoritosTests(TestCase):
+    def setUp(self):
+        self.abancay = Ciudad.objects.get(slug="abancay")
+        self.ana = Usuario.objects.create_user(
+            email="ana@ejemplo.com", password="ClaveSegura123", nombre_completo="Ana Quispe",
+            telefono="987654321", ciudad=self.abancay,
+        )
+
+    def crear(self, titulo, **extra):
+        datos = dict(
+            usuario=self.ana, categoria="marketplace", tipo="usado", titulo=titulo,
+            descripcion="Descripción de prueba suficientemente larga.", ciudad=self.abancay, whatsapp="987654321",
+        )
+        datos.update(extra)
+        return Aviso.objects.create(**datos)
+
+    def titulos(self, url, **params):
+        r = self.client.get(url, params)
+        self.assertEqual(r.status_code, 200)
+        return [a.titulo for a in r.context["pagina"].object_list]
+
+    # --- Búsqueda y filtros -----------------------------------------------------
+    def test_busqueda_con_varias_palabras_y_sin_tildes(self):
+        self.crear("Teléfono Samsung Galaxy A54")
+        self.crear("Funda para teléfono")
+        url = reverse("avisos:listado")
+        self.assertEqual(self.titulos(url, q="telefono samsung"), ["Teléfono Samsung Galaxy A54"])
+        self.assertEqual(len(self.titulos(url, q="TELEFONO")), 2)
+
+    def test_filtro_por_tipo_y_precio(self):
+        self.crear("Laptop nueva en caja", tipo="nuevo", precio=2500)
+        self.crear("Laptop usada barata", tipo="usado", precio=900)
+        self.crear("Laptop a tratar", tipo="usado")
+        url = reverse("avisos:categoria", args=["marketplace"])
+        self.assertEqual(self.titulos(url, tipo="nuevo"), ["Laptop nueva en caja"])
+        self.assertEqual(self.titulos(url, precio_max="1000"), ["Laptop usada barata"])
+        # mínimo y máximo invertidos se corrigen solos
+        self.assertEqual(self.titulos(url, precio_min="3000", precio_max="2000"), ["Laptop nueva en caja"])
+
+    def test_ordenar_por_precio_deja_a_tratar_al_final(self):
+        self.crear("Barato", precio=10)
+        self.crear("A tratar")
+        self.crear("Caro", precio=500)
+        url = reverse("avisos:listado")
+        self.assertEqual(self.titulos(url, orden="precio_menor"), ["Barato", "Caro", "A tratar"])
+        self.assertEqual(self.titulos(url, orden="precio_mayor"), ["Caro", "Barato", "A tratar"])
+
+    def test_eventos_proximos_primero(self):
+        ahora = timezone.now()
+        self.crear("Evento lejano", categoria="eventos", tipo="feria", fecha_evento=ahora + timedelta(days=20))
+        self.crear("Evento cercano", categoria="eventos", tipo="feria", fecha_evento=ahora + timedelta(days=2))
+        url = reverse("avisos:categoria", args=["eventos"])
+        self.assertEqual(self.titulos(url), ["Evento cercano", "Evento lejano"])
+
+    def test_solo_con_fotos(self):
+        con = self.crear("Con foto")
+        con.fotos.create(imagen="avisos/prueba.webp")
+        self.crear("Sin foto")
+        self.assertEqual(self.titulos(reverse("avisos:listado"), con_fotos="on"), ["Con foto"])
+
+    def test_filtros_invalidos_no_rompen_la_pagina(self):
+        self.crear("Algo a la venta")
+        url = reverse("avisos:listado")
+        self.assertEqual(self.titulos(url, precio_min="abc", orden="hackeo", tipo="xx"), ["Algo a la venta"])
+
+    # --- Favoritos --------------------------------------------------------------
+    def test_guardar_y_quitar_favorito(self):
+        aviso = self.crear("Bicicleta montañera")
+        self.client.force_login(self.ana)
+        url = reverse("avisos:favorito", args=[aviso.pk])
+
+        r = self.client.post(url, {"next": "/avisos/"})
+        self.assertRedirects(r, "/avisos/")
+        self.assertContains(self.client.get(reverse("avisos:mis_favoritos")), "Bicicleta montañera")
+
+        r = self.client.post(url, headers={"X-Requested-With": "fetch"})
+        self.assertEqual(r.json(), {"guardado": False})
+        self.assertFalse(self.ana.favoritos.exists())
+
+    def test_favorito_requiere_sesion_y_post(self):
+        aviso = self.crear("Bicicleta montañera")
+        url = reverse("avisos:favorito", args=[aviso.pk])
+        self.assertEqual(self.client.post(url).status_code, 302)  # a iniciar sesión
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+    def test_next_externo_no_se_sigue(self):
+        aviso = self.crear("Bicicleta montañera")
+        self.client.force_login(self.ana)
+        r = self.client.post(reverse("avisos:favorito", args=[aviso.pk]), {"next": "https://sitio-malo.com/"})
+        self.assertRedirects(r, aviso.get_absolute_url())
+
+    def test_favorito_no_disponible_se_avisa(self):
+        aviso = self.crear("Bicicleta montañera")
+        self.client.force_login(self.ana)
+        self.client.post(reverse("avisos:favorito", args=[aviso.pk]))
+        Aviso.objects.filter(pk=aviso.pk).update(estado="pausado")
+        r = self.client.get(reverse("avisos:mis_favoritos"))
+        self.assertNotContains(r, "Bicicleta montañera")
+        self.assertContains(r, "ya no está disponible")

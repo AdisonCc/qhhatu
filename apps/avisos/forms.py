@@ -124,3 +124,40 @@ class AvisoForm(EstiloTailwindMixin, forms.ModelForm):
                     f"Ya tienes {activos} avisos publicados, el máximo permitido. Pausa o elimina alguno para publicar otro."
                 )
         return datos
+
+
+class FiltrosForm(forms.Form):
+    """Filtros del listado (llegan por la URL, así se pueden compartir)."""
+
+    ORDENES = [
+        ("recientes", "Más recientes"),
+        ("precio_menor", "Precio: menor a mayor"),
+        ("precio_mayor", "Precio: mayor a menor"),
+        ("vistos", "Más vistos"),
+    ]
+
+    q = forms.CharField(required=False, max_length=80)
+    ciudad = forms.CharField(required=False, max_length=60)
+    tipo = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple)
+    precio_min = forms.DecimalField(required=False, min_value=0, max_digits=10, decimal_places=2)
+    precio_max = forms.DecimalField(required=False, min_value=0, max_digits=10, decimal_places=2)
+    con_fotos = forms.BooleanField(required=False)
+    orden = forms.ChoiceField(required=False)
+
+    def __init__(self, *args, categoria=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        ordenes = list(self.ORDENES)
+        if categoria == categorias.EVENTOS:
+            ordenes.insert(0, ("proximos", "Próximos primero"))
+        self.fields["orden"].choices = ordenes
+        self.orden_por_defecto = ordenes[0][0]
+        self.fields["tipo"].choices = categorias.CATEGORIAS[categoria]["tipos"] if categoria else []
+
+    def clean(self):
+        datos = super().clean()
+        minimo, maximo = datos.get("precio_min"), datos.get("precio_max")
+        if minimo is not None and maximo is not None and minimo > maximo:
+            datos["precio_min"], datos["precio_max"] = maximo, minimo  # se corrige solo
+        datos["q"] = " ".join((datos.get("q") or "").split())
+        datos["orden"] = datos.get("orden") or self.orden_por_defecto
+        return datos

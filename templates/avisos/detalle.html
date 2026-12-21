@@ -80,6 +80,7 @@
               {% icono "chat" "h-5 w-5" "2" %} Escribir por WhatsApp
             </a>
           {% endif %}
+          {% if not es_dueno and aviso.es_publico %}<div class="mt-2">{% include "avisos/_boton_favorito.html" with estilo="detalle" %}</div>{% endif %}
           <a href="{{ aviso.mapa_url }}" target="_blank" rel="noopener nofollow"
              class="mt-2 flex items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50">
             {% icono "pin" "h-4 w-4" %} Ver zona en Google Maps {% icono "external" "h-3.5 w-3.5 text-stone-400" %}

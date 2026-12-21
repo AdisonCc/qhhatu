@@ -18,6 +18,7 @@
         {% if user.is_staff %}
           <a href="{% url 'admin:index' %}" class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100">{% icono "dashboard" "h-4 w-4" %} Administración</a>
         {% endif %}
+        <a href="{% url 'avisos:mis_favoritos' %}" class="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-carmin-500" title="Mis favoritos" aria-label="Mis favoritos">{% icono "heart" "h-5 w-5" %}</a>
         <a href="{% url 'avisos:mis_avisos' %}" class="rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 hover:text-tinta">Mis avisos</a>
         <a href="{% url 'avisos:publicar' %}" class="inline-flex items-center gap-1.5 rounded-lg bg-tinta px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800">{% icono "plus" "h-4 w-4" "2.25" %} Publicar</a>
         <a href="{% url 'cuentas:perfil' %}" class="flex items-center gap-2 rounded-full border border-stone-200 py-1 pl-1 pr-3.5 text-sm font-semibold hover:border-stone-300 hover:shadow-sm">
@@ -46,6 +47,7 @@
           </a>
           <a href="{% url 'avisos:publicar' %}" class="mx-1 my-1 flex items-center justify-center gap-2 rounded-xl bg-tinta px-3 py-2.5 text-sm font-semibold text-white">{% icono "plus" "h-4 w-4" "2.25" %} Publicar aviso</a>
           <a href="{% url 'avisos:mis_avisos' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-stone-50">{% icono "list" "h-5 w-5 text-stone-400" %} Mis avisos</a>
+          <a href="{% url 'avisos:mis_favoritos' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-stone-50">{% icono "heart" "h-5 w-5 text-stone-400" %} Mis favoritos</a>
           <hr class="my-1 border-stone-100">
         {% endif %}
         <a href="{% url 'avisos:categoria' 'empleos' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-stone-50">{% icono "briefcase" "h-5 w-5 text-stone-400" %} Empleos</a>

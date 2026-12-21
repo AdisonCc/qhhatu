@@ -153,3 +153,18 @@ class FotoAviso(models.Model):
         super().delete(*args, **kwargs)
         if nombre:
             almacen.delete(nombre)
+
+
+class Favorito(models.Model):
+    """RF: guardar avisos para verlos después."""
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="favoritos")
+    aviso = models.ForeignKey(Aviso, on_delete=models.CASCADE, related_name="favoritos")
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado"]
+        constraints = [models.UniqueConstraint(fields=["usuario", "aviso"], name="favorito_unico")]
+
+    def __str__(self):
+        return f"{self.usuario} ♥ {self.aviso}"

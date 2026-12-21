@@ -2,21 +2,19 @@
 {% load iconos %}
 {% block titulo %}{% if categoria %}{{ categoria.nombre }}{% else %}Todos los avisos{% endif %}{% if ciudad %} en {{ ciudad.nombre }}{% endif %}{% endblock %}
 {% block contenido %}
+<form method="get" role="search" id="filtros">
 <section class="border-b border-stone-200 bg-white">
   <div class="mx-auto max-w-7xl px-4 pb-6 pt-10 sm:px-6 lg:px-8">
     <h1 class="text-3xl font-extrabold sm:text-4xl">
       {% if categoria %}{{ categoria.nombre }}{% else %}Todos los avisos{% endif %}
       {% if ciudad %}<span class="text-marca-600">en {{ ciudad.nombre }}</span>{% endif %}
     </h1>
-    <p class="mt-2 text-stone-500">
-      {% if q %}Resultados para «{{ q }}» · {% endif %}{{ pagina.paginator.count }} aviso{{ pagina.paginator.count|pluralize }} publicado{{ pagina.paginator.count|pluralize }}
-    </p>
 
-    <form method="get" role="search" class="mt-6 flex flex-col gap-2 sm:flex-row">
+    <div class="mt-6 flex flex-col gap-2 sm:flex-row">
       <label class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-white px-3.5 ring-1 ring-stone-300 focus-within:ring-2 focus-within:ring-marca-500">
         <span class="text-stone-400">{% icono "search" "h-5 w-5" %}</span>
         <span class="sr-only">Buscar</span>
-        <input name="q" value="{{ q }}" type="search" placeholder="Buscar en {% if categoria %}{{ categoria.nombre|lower }}{% else %}todos los avisos{% endif %}" class="w-full bg-transparent py-2.5 text-[15px] placeholder-stone-400 focus:outline-none">
+        <input name="q" value="{{ q }}" type="search" maxlength="80" placeholder="Buscar en {% if categoria %}{{ categoria.nombre|lower }}{% else %}todos los avisos{% endif %}" class="w-full bg-transparent py-2.5 text-[15px] placeholder-stone-400 focus:outline-none">
       </label>
       <label class="flex items-center gap-2 rounded-xl bg-white px-3.5 ring-1 ring-stone-300 focus-within:ring-2 focus-within:ring-marca-500">
         <span class="text-stone-400">{% icono "pin" "h-5 w-5" %}</span>
@@ -27,13 +25,13 @@
         </select>
       </label>
       <button class="rounded-xl bg-marca-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-marca-700">Buscar</button>
-    </form>
+    </div>
 
     <nav class="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 text-sm font-semibold sm:mx-0 sm:px-0" aria-label="Categorías">
-      <a href="{% url 'avisos:listado' %}{% if filtros %}?{{ filtros }}{% endif %}"
+      <a href="{% url 'avisos:listado' %}{% if query_base %}?{{ query_base }}{% endif %}"
          class="shrink-0 rounded-full px-4 py-2 {% if not categoria %}bg-tinta text-white{% else %}bg-stone-100 text-stone-700 hover:bg-stone-200{% endif %}">Todos</a>
       {% for c in categorias %}
-        <a href="{% url 'avisos:categoria' c.slug %}{% if filtros %}?{{ filtros }}{% endif %}"
+        <a href="{% url 'avisos:categoria' c.slug %}{% if query_base %}?{{ query_base }}{% endif %}"
            class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 {% if categoria.slug == c.slug %}bg-tinta text-white{% else %}bg-stone-100 text-stone-700 hover:bg-stone-200{% endif %}">
           {% icono c.icono "h-4 w-4" %} {{ c.nombre }}
         </a>
@@ -41,31 +39,108 @@
     </nav>
   </div>
 </section>
+</form>
+{# Los filtros de la izquierda pertenecen al mismo formulario (atributo form="filtros"). #}
+{# Así las tarjetas pueden tener su propio formulario de favoritos. #}
 
-<section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-  {% if pagina.object_list %}
-    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {% for aviso in pagina.object_list %}{% include "avisos/_tarjeta.html" %}{% endfor %}
-    </div>
+<div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:px-8">
 
-    {% if pagina.has_other_pages %}
-      <nav class="mt-10 flex items-center justify-center gap-3 text-sm font-semibold" aria-label="Páginas">
-        {% if pagina.has_previous %}
-          <a href="?{% if filtros %}{{ filtros }}&{% endif %}pagina={{ pagina.previous_page_number }}" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 hover:bg-stone-50">{% icono "arrow-left" "h-4 w-4" %} Anterior</a>
+  {# ---------- Panel de filtros ---------- #}
+  <aside class="lg:col-span-3">
+    <details class="group rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-24" data-panel-filtros {% if hay_filtros %}open{% endif %}>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-semibold lg:cursor-default [&::-webkit-details-marker]:hidden">
+        <span class="inline-flex items-center gap-2">{% icono "filter" "h-4 w-4 text-stone-500" %} Filtros
+          {% if hay_filtros %}<span class="rounded-full bg-marca-600 px-2 py-0.5 text-xs text-white">activos</span>{% endif %}</span>
+        <span class="text-sm font-medium text-stone-500 group-open:hidden lg:hidden">Mostrar</span>
+      </summary>
+      <div class="space-y-6 border-t border-stone-100 px-5 pb-5 pt-5">
+
+        <div>
+          <label for="orden" class="mb-2 block text-sm font-semibold">Ordenar por</label>
+          <select form="filtros" id="orden" name="orden" class="block w-full rounded-xl border-0 bg-white px-3 py-2 text-sm ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-marca-500 focus:outline-none">
+            {% for valor, texto in filtros.fields.orden.choices %}<option value="{{ valor }}" {% if f.orden == valor %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+          </select>
+        </div>
+
+        {% if categoria %}
+          <fieldset>
+            <legend class="mb-2 text-sm font-semibold">{{ categoria.etiqueta_tipo }}</legend>
+            <div class="flex flex-wrap gap-2">
+              {% for valor, texto in categoria.tipos %}
+                <label class="cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-stone-300 hover:bg-stone-50 has-[:checked]:bg-marca-50 has-[:checked]:text-marca-800 has-[:checked]:ring-marca-500">
+                  <input form="filtros" type="checkbox" name="tipo" value="{{ valor }}" class="sr-only" {% if valor in f.tipo %}checked{% endif %}>{{ texto }}
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
         {% endif %}
-        <span class="text-stone-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-        {% if pagina.has_next %}
-          <a href="?{% if filtros %}{{ filtros }}&{% endif %}pagina={{ pagina.next_page_number }}" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 hover:bg-stone-50">Siguiente {% icono "arrow-right" "h-4 w-4" %}</a>
-        {% endif %}
-      </nav>
+
+        <fieldset>
+          <legend class="mb-2 text-sm font-semibold">{% if categoria %}{{ categoria.etiqueta_precio }}{% else %}Precio (S/){% endif %}</legend>
+          <div class="flex items-center gap-2">
+            <label class="sr-only" for="precio_min">Mínimo</label>
+            <input form="filtros" id="precio_min" name="precio_min" type="number" min="0" step="1" inputmode="numeric" value="{{ f.precio_min|default_if_none:'' }}" placeholder="Mín." class="block w-full rounded-xl border-0 px-3 py-2 text-sm ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-marca-500 focus:outline-none">
+            <span class="text-stone-400">–</span>
+            <label class="sr-only" for="precio_max">Máximo</label>
+            <input form="filtros" id="precio_max" name="precio_max" type="number" min="0" step="1" inputmode="numeric" value="{{ f.precio_max|default_if_none:'' }}" placeholder="Máx." class="block w-full rounded-xl border-0 px-3 py-2 text-sm ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-marca-500 focus:outline-none">
+          </div>
+          <p class="mt-1.5 text-xs text-stone-500">Al filtrar por precio se ocultan los avisos «a tratar».</p>
+        </fieldset>
+
+        <label class="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+          Solo avisos con fotos
+          <input form="filtros" type="checkbox" name="con_fotos" value="on" {% if f.con_fotos %}checked{% endif %} class="h-4 w-4 accent-marca-600">
+        </label>
+
+        <div class="flex gap-2 pt-1">
+          <button form="filtros" class="flex-1 rounded-xl bg-tinta px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">Aplicar</button>
+          {% if hay_filtros %}
+            <a href="{% if categoria %}{% url 'avisos:categoria' categoria.slug %}{% else %}{% url 'avisos:listado' %}{% endif %}{% if query_base %}?{{ query_base }}{% endif %}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-100">Limpiar</a>
+          {% endif %}
+        </div>
+      </div>
+    </details>
+  </aside>
+
+  {# ---------- Resultados ---------- #}
+  <section class="lg:col-span-9" aria-live="polite">
+    <p class="mb-5 text-sm text-stone-500">
+      <strong class="text-tinta">{{ pagina.paginator.count }}</strong> aviso{{ pagina.paginator.count|pluralize }}{% if q %} para «{{ q }}»{% endif %}
+    </p>
+
+    {% if pagina.object_list %}
+      <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {% for aviso in pagina.object_list %}{% include "avisos/_tarjeta.html" %}{% endfor %}
+      </div>
+
+      {% if pagina.has_other_pages %}
+        <nav class="mt-10 flex items-center justify-center gap-3 text-sm font-semibold" aria-label="Páginas">
+          {% if pagina.has_previous %}
+            <a href="?{% if query %}{{ query }}&{% endif %}pagina={{ pagina.previous_page_number }}" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 hover:bg-stone-50">{% icono "arrow-left" "h-4 w-4" %} Anterior</a>
+          {% endif %}
+          <span class="text-stone-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+          {% if pagina.has_next %}
+            <a href="?{% if query %}{{ query }}&{% endif %}pagina={{ pagina.next_page_number }}" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 hover:bg-stone-50">Siguiente {% icono "arrow-right" "h-4 w-4" %}</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="rounded-3xl border-2 border-dashed border-stone-300 px-6 py-16 text-center">
+        <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">{% icono "search" "h-7 w-7" %}</span>
+        <h2 class="mt-5 text-xl font-bold">{% if q or ciudad or hay_filtros %}No encontramos avisos con esos filtros{% else %}Todavía no hay avisos aquí{% endif %}</h2>
+        <p class="mt-2 text-stone-500">{% if q or ciudad or hay_filtros %}Prueba con otra palabra, otra ciudad o quita algunos filtros.{% else %}Sé la primera persona en publicar en esta categoría.{% endif %}</p>
+        <a href="{% url 'avisos:publicar' %}{% if categoria %}?categoria={{ categoria.slug }}{% endif %}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tinta px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">{% icono "plus" "h-4 w-4" "2.25" %} Publicar aviso</a>
+      </div>
     {% endif %}
-  {% else %}
-    <div class="mx-auto max-w-md py-16 text-center">
-      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">{% icono "search" "h-7 w-7" %}</span>
-      <h2 class="mt-5 text-xl font-bold">{% if q or ciudad %}No encontramos avisos con esos filtros{% else %}Todavía no hay avisos aquí{% endif %}</h2>
-      <p class="mt-2 text-stone-500">{% if q or ciudad %}Prueba con otra palabra o en otra ciudad.{% else %}Sé la primera persona en publicar en esta categoría.{% endif %}</p>
-      <a href="{% url 'avisos:publicar' %}{% if categoria %}?categoria={{ categoria.slug }}{% endif %}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tinta px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">{% icono "plus" "h-4 w-4" "2.25" %} Publicar aviso</a>
-    </div>
-  {% endif %}
-</section>
+  </section>
+</div>
+
+<script>
+  // En PC el panel de filtros siempre está abierto; en celular se abre con un toque.
+  const panel = document.querySelector("[data-panel-filtros]");
+  const pc = matchMedia("(min-width: 1024px)");
+  const ajustar = () => { if (pc.matches) panel.open = true; };
+  ajustar(); pc.addEventListener("change", ajustar);
+  panel.querySelector("summary").addEventListener("click", (e) => { if (pc.matches) e.preventDefault(); });
+</script>
 {% endblock %}
